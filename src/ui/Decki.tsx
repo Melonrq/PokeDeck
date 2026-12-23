@@ -83,6 +83,11 @@ export function Decki() {
           deck={deckZRankingu}
           zapisany={false}
           wroc={() => setTyp(null)}
+          poZapisie={(id) => {
+            setTyp(null)
+            setZakladka('moje')
+            setOtwarty(id)
+          }}
         />
       </>
     )

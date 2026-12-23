@@ -3,6 +3,7 @@ import { brakiZlozonego, eksportBrakow, odepnij, policz, rozloz, zloz, type Dzia
 import { liczbaKart } from '../logika/lista.ts'
 import type { Deck } from '../logika/typy.ts'
 import { magazyn, useDane, useStan } from '../stan/kontekst.ts'
+import { nowyId } from '../stan/magazyn.ts'
 import { euro, kart, Obrazek } from './wspolne.tsx'
 
 const DZIALY: [Dzial, string][] = [
@@ -11,7 +12,18 @@ const DZIALY: [Dzial, string][] = [
   ['Energy', 'Energy'],
 ]
 
-export function WidokDecku({ deck, zapisany, wroc }: { deck: Deck; zapisany: boolean; wroc: () => void }) {
+export function WidokDecku({
+  deck,
+  zapisany,
+  wroc,
+  poZapisie,
+}: {
+  deck: Deck
+  zapisany: boolean
+  wroc: () => void
+  /** Deck z rankingu po zapisaniu staje sie wlasnym deckiem. */
+  poZapisie?: (id: string) => void
+}) {
   const { baza, meta } = useDane()
   const { stany, decki } = useStan()
   const [tylkoWolne, setTylkoWolne] = useState(false)
@@ -31,6 +43,13 @@ export function WidokDecku({ deck, zapisany, wroc }: { deck: Deck; zapisany: boo
     } catch {
       setSkopiowane('Nie udało się skopiować. Zaznacz tekst poniżej.')
     }
+  }
+
+  const utrwal = (d: Deck) => {
+    if (zapisany) return magazyn.zapiszDeck(d)
+    const id = nowyId()
+    magazyn.zapiszDeck({ ...d, id })
+    poZapisie?.(id)
   }
 
   const odepnijZ = (id: string, wiersz: Wiersz) => {
@@ -142,7 +161,7 @@ export function WidokDecku({ deck, zapisany, wroc }: { deck: Deck; zapisany: boo
 
       <div className="akcje">
         {!deck.zlozony && (
-          <button className="glowny" onClick={() => magazyn.zapiszDeck(zloz(deck, stany, decki, baza))}>
+          <button className="glowny" onClick={() => utrwal(zloz(deck, stany, decki, baza))}>
             Złożyłem ten deck
           </button>
         )}
@@ -152,7 +171,7 @@ export function WidokDecku({ deck, zapisany, wroc }: { deck: Deck; zapisany: boo
           </button>
         )}
         {deck.zlozony && <button onClick={() => magazyn.zapiszDeck(rozloz(deck))}>Rozłóż deck</button>}
-        {!zapisany && <button onClick={() => magazyn.zapiszDeck(deck)}>Zapisz do moich decków</button>}
+        {!zapisany && <button onClick={() => utrwal(deck)}>Zapisz do moich decków</button>}
       </div>
 
       <div className="eksport">
