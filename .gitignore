@@ -22,3 +22,4 @@
 # Nigdy
 *.kolekcja.json
 .env*
+/public/_test/

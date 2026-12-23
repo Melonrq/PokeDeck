@@ -15,8 +15,9 @@ export function czytajLinie(tekst: string, kody: string[]): Linia {
   const kod = poDlugosci.find((k) => zwarty.includes(`${k}EN`)) ?? poDlugosci.find((k) => zwarty.includes(k) && !/^\d+$/.test(k)) ?? null
 
   const zZerami = t.replace(/(?<=\d)O|O(?=\d)/g, '0')
-  const ulamek = zZerami.match(/(?<![A-Z0-9])([A-Z]{0,2}\d{1,3})\s*\/\s*([A-Z]{0,2}\d{2,3})(?!\d)/)
-  if (ulamek) return { kod, numer: ulamek[1], suma: /^\d+$/.test(ulamek[2]) ? Number(ulamek[2]) : null }
+  // Przed numerem silnik czesto dokleja litery z kodu ("30CE005/128"), wiec pilnujemy tylko cyfr.
+  const ulamek = zZerami.match(/(?<!\d)(\d{1,3})\s*\/\s*(\d{2,3})(?!\d)/)
+  if (ulamek) return { kod, numer: ulamek[1], suma: Number(ulamek[2]) }
   if (kod && BEZ_SUMY.includes(kod)) {
     const po = zZerami.slice(zZerami.indexOf(kod) + kod.length).match(/(?<!\d)(\d{3})(?!\d)/)
     if (po) return { kod, numer: po[1], suma: null }
@@ -86,6 +87,24 @@ export function pasujeNazwa(odczyt: string, nazwa: string): boolean {
     for (let od = 0; od + dl <= o.length; od++) if (odleglosc(o.slice(od, od + dl), n) <= dopuszczalne) return true
   }
   return odleglosc(o, n) <= dopuszczalne
+}
+
+export type Decyzja = { karty: Id[]; pewne: boolean }
+
+/**
+ * Tryb "cala karta": nazwa jest obowiazkowym potwierdzeniem. Numer i suma z nazwa wskazuja
+ * zwykle jedna karte, wiec kod setu rozstrzyga tylko reszte. Zwraca null, gdy nazwa nie pasuje.
+ */
+export function decyduj(
+  k: Kandydaci,
+  karty: { id: Id; nazwa: string; podstawowa: boolean }[],
+  odczytNazwy: string,
+): Decyzja | null {
+  // Na podstawowych energiach nazwy nie ma w naglowku; wystarczy pewny kod i numer.
+  if (k.pewne && karty[0]?.podstawowa) return { karty: k.karty, pewne: true }
+  const pasujace = karty.filter((x) => pasujeNazwa(odczytNazwy, x.nazwa)).map((x) => x.id)
+  if (!pasujace.length) return null
+  return { karty: pasujace, pewne: pasujace.length === 1 }
 }
 
 /** Zbiera glosy z kolejnych ostrych klatek. */

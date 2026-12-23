@@ -39,6 +39,7 @@ self.onmessage = async (e) => {
       const t0 = performance.now()
       importScripts(m.ortBase + 'ort.wasm.min.js')
       const ort = self.ort
+      ort.env.logLevel = 'error'
       ort.env.wasm.numThreads = 1
       ort.env.wasm.proxy = false
       ort.env.wasm.wasmPaths = m.ortBase
