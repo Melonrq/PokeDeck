@@ -1,0 +1,64 @@
+import { useRef, useState } from 'react'
+import { magazyn, useDane } from '../stan/kontekst.ts'
+
+export function Wiecej() {
+  const { baza, meta } = useDane()
+  const plik = useRef<HTMLInputElement>(null)
+  const [komunikat, setKomunikat] = useState('')
+
+  const eksportuj = async () => {
+    const f = new File([JSON.stringify(magazyn.eksport())], `pokedeck-${new Date().toISOString().slice(0, 10)}.kolekcja.json`, {
+      type: 'application/json',
+    })
+    try {
+      if (navigator.canShare?.({ files: [f] })) return await navigator.share({ files: [f] })
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return
+    }
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(f)
+    a.download = f.name
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
+  }
+
+  const importuj = async (f: File) => {
+    try {
+      const w = magazyn.importuj(await f.text())
+      setKomunikat(`Wczytano: zmian w kolekcji ${w.operacje}, decków ${w.decki}.`)
+    } catch (e) {
+      setKomunikat((e as Error).message)
+    }
+  }
+
+  return (
+    <section>
+      <h2>Kopia zapasowa</h2>
+      <p className="cichy">Zapisz kolekcję i decki do pliku albo wczytaj je z wcześniejszej kopii. Wczytanie dodaje to, czego brakuje, i niczego nie kasuje.</p>
+      <div className="akcje">
+        <button onClick={eksportuj}>Zapisz do pliku</button>
+        <button onClick={() => plik.current?.click()}>Wczytaj z pliku</button>
+      </div>
+      <input
+        ref={plik}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          if (f) void importuj(f)
+          e.target.value = ''
+        }}
+      />
+      {komunikat && <p className="uwaga-box">{komunikat}</p>}
+
+      <h2>Dane</h2>
+      <p className="cichy">
+        {baza.karty.length} kart z {baza.sety.length} setów. Ceny Cardmarket z {meta.ceny ?? '23.12.2026'}. Źródło: Limitless TCG.
+      </p>
+      <p>
+        <a href={`${import.meta.env.BASE_URL}diagnostyka.html`}>Diagnostyka aparatu</a>
+      </p>
+    </section>
+  )
+}
