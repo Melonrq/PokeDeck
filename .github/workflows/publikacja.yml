@@ -1,0 +1,58 @@
+name: Publikacja
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  buduj:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publikuj.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+
+      # Odswiezenie danych. Gdy sie nie uda, zostaje poprzednia wersja plikow.
+      - name: Dane o kartach i cenach
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: npm run dane --if-present
+      - name: Ranking deckow
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: npm run ranking --if-present
+
+      - run: npm test -- --passWithNoTests
+      - run: npm run build
+
+      - name: Zapisz odswiezone dane
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/dane
+          git diff --cached --quiet || (git commit -m "Dane: odswiezenie" && git push)
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+      - id: publikuj
+        uses: actions/deploy-pages@v4

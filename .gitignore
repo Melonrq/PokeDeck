@@ -1,0 +1,24 @@
+# Do publicznego repozytorium trafia tylko kod. Wszystko inne jest ignorowane.
+/*
+!/.gitignore
+!/.github/
+!/src/
+!/public/
+!/scripts/
+!/tests/
+!/index.html
+!/diagnostyka.html
+!/package.json
+!/package-lock.json
+!/tsconfig.json
+!/vite.config.ts
+!/firestore.rules
+!/firebase.json
+!/README.md
+
+# Kopiowane przy budowaniu
+/public/ort/
+/public/ort118/
+# Nigdy
+*.kolekcja.json
+.env*
