@@ -1,198 +1,198 @@
 [
-  {
-    "kod": "DLR",
-    "nazwa": "Delta Reign",
-    "data": "2026-11-06",
-    "kartWBazie": 141,
-    "nadrukowanaSuma": 103
-  },
-  {
-    "kod": "30C",
-    "nazwa": "30th Celebration",
-    "data": "2026-09-16",
-    "kartWBazie": 191,
-    "nadrukowanaSuma": 128
-  },
-  {
-    "kod": "PBL",
-    "nazwa": "Pitch Black",
-    "data": "2026-07-17",
-    "kartWBazie": 120,
-    "nadrukowanaSuma": 84
-  },
-  {
-    "kod": "CRI",
-    "nazwa": "Chaos Rising",
-    "data": "2026-05-22",
-    "kartWBazie": 122,
-    "nadrukowanaSuma": 86
-  },
-  {
-    "kod": "POR",
-    "nazwa": "Perfect Order",
-    "data": "2026-03-27",
-    "kartWBazie": 124,
-    "nadrukowanaSuma": 88
-  },
-  {
-    "kod": "ASC",
-    "nazwa": "Ascended Heroes",
-    "data": "2026-01-30",
-    "kartWBazie": 295,
-    "nadrukowanaSuma": 217
-  },
-  {
-    "kod": "PFL",
-    "nazwa": "Phantasmal Flames",
-    "data": "2025-11-14",
-    "kartWBazie": 130,
-    "nadrukowanaSuma": 94
-  },
-  {
-    "kod": "MEG",
-    "nazwa": "Mega Evolution",
-    "data": "2025-09-26",
-    "kartWBazie": 188,
-    "nadrukowanaSuma": 132
-  },
-  {
-    "kod": "MEE",
-    "nazwa": "Mega Evolution Energy",
-    "data": "2025-09-25",
-    "kartWBazie": 16,
-    "nadrukowanaSuma": null
-  },
-  {
-    "kod": "MEP",
-    "nazwa": "Mega Promos",
-    "data": null,
-    "kartWBazie": 117,
-    "nadrukowanaSuma": null
-  },
-  {
-    "kod": "BLK",
-    "nazwa": "Black Bolt",
-    "data": "2025-07-18",
-    "kartWBazie": 172,
-    "nadrukowanaSuma": 86
-  },
-  {
-    "kod": "WHT",
-    "nazwa": "White Flare",
-    "data": "2025-07-18",
-    "kartWBazie": 173,
-    "nadrukowanaSuma": 86
-  },
-  {
-    "kod": "DRI",
-    "nazwa": "Destined Rivals",
-    "data": "2025-05-30",
-    "kartWBazie": 244,
-    "nadrukowanaSuma": 182
-  },
-  {
-    "kod": "JTG",
-    "nazwa": "Journey Together",
-    "data": "2025-03-28",
-    "kartWBazie": 190,
-    "nadrukowanaSuma": 159
-  },
-  {
-    "kod": "PRE",
-    "nazwa": "Prismatic Evolutions",
-    "data": "2025-01-17",
-    "kartWBazie": 180,
-    "nadrukowanaSuma": 131
-  },
-  {
-    "kod": "SSP",
-    "nazwa": "Surging Sparks",
-    "data": "2024-11-08",
-    "kartWBazie": 252,
-    "nadrukowanaSuma": 191
-  },
-  {
-    "kod": "SCR",
-    "nazwa": "Stellar Crown",
-    "data": "2024-09-13",
-    "kartWBazie": 175,
-    "nadrukowanaSuma": 142
-  },
-  {
-    "kod": "SFA",
-    "nazwa": "Shrouded Fable",
-    "data": "2024-08-02",
-    "kartWBazie": 99,
-    "nadrukowanaSuma": 64
-  },
-  {
-    "kod": "TWM",
-    "nazwa": "Twilight Masquerade",
-    "data": "2024-05-24",
-    "kartWBazie": 226,
-    "nadrukowanaSuma": 167
-  },
-  {
-    "kod": "TEF",
-    "nazwa": "Temporal Forces",
-    "data": "2024-03-22",
-    "kartWBazie": 218,
-    "nadrukowanaSuma": 162
-  },
-  {
-    "kod": "PAF",
-    "nazwa": "Paldean Fates",
-    "data": "2024-01-26",
-    "kartWBazie": 245,
-    "nadrukowanaSuma": 91
-  },
-  {
-    "kod": "PAR",
-    "nazwa": "Paradox Rift",
-    "data": "2023-11-03",
-    "kartWBazie": 266,
-    "nadrukowanaSuma": 182
-  },
-  {
-    "kod": "MEW",
-    "nazwa": "Pokémon 151",
-    "data": "2023-09-22",
-    "kartWBazie": 207,
-    "nadrukowanaSuma": 165
-  },
-  {
-    "kod": "OBF",
-    "nazwa": "Obsidian Flames",
-    "data": "2023-08-11",
-    "kartWBazie": 230,
-    "nadrukowanaSuma": 197
-  },
-  {
-    "kod": "PAL",
-    "nazwa": "Paldea Evolved",
-    "data": "2023-06-09",
-    "kartWBazie": 279,
-    "nadrukowanaSuma": 193
-  },
-  {
-    "kod": "SVI",
-    "nazwa": "Scarlet & Violet",
-    "data": "2023-03-31",
-    "kartWBazie": 258,
-    "nadrukowanaSuma": 198
-  },
-  {
-    "kod": "SVE",
-    "nazwa": "Scarlet & Violet Energy",
-    "data": "2023-03-30",
-    "kartWBazie": 24,
-    "nadrukowanaSuma": null
-  },
-  {
-    "kod": "SVP",
-    "nazwa": "Scarlet & Violet Promos",
-    "data": null,
-    "kartWBazie": 217,
-    "nadrukowanaSuma": null
-  }
+ {
+  "kod": "DLR",
+  "nazwa": "Delta Reign",
+  "data": "2026-11-06",
+  "kartWBazie": 141,
+  "nadrukowanaSuma": 103
+ },
+ {
+  "kod": "30C",
+  "nazwa": "30th Celebration",
+  "data": "2026-09-16",
+  "kartWBazie": 191,
+  "nadrukowanaSuma": 128
+ },
+ {
+  "kod": "PBL",
+  "nazwa": "Pitch Black",
+  "data": "2026-07-17",
+  "kartWBazie": 120,
+  "nadrukowanaSuma": 84
+ },
+ {
+  "kod": "CRI",
+  "nazwa": "Chaos Rising",
+  "data": "2026-05-22",
+  "kartWBazie": 122,
+  "nadrukowanaSuma": 86
+ },
+ {
+  "kod": "POR",
+  "nazwa": "Perfect Order",
+  "data": "2026-03-27",
+  "kartWBazie": 124,
+  "nadrukowanaSuma": 88
+ },
+ {
+  "kod": "ASC",
+  "nazwa": "Ascended Heroes",
+  "data": "2026-01-30",
+  "kartWBazie": 295,
+  "nadrukowanaSuma": 217
+ },
+ {
+  "kod": "PFL",
+  "nazwa": "Phantasmal Flames",
+  "data": "2025-11-14",
+  "kartWBazie": 130,
+  "nadrukowanaSuma": 94
+ },
+ {
+  "kod": "MEG",
+  "nazwa": "Mega Evolution",
+  "data": "2025-09-26",
+  "kartWBazie": 188,
+  "nadrukowanaSuma": 132
+ },
+ {
+  "kod": "MEE",
+  "nazwa": "Mega Evolution Energy",
+  "data": "2025-09-25",
+  "kartWBazie": 16,
+  "nadrukowanaSuma": null
+ },
+ {
+  "kod": "MEP",
+  "nazwa": "Mega Promos",
+  "data": "",
+  "kartWBazie": 117,
+  "nadrukowanaSuma": null
+ },
+ {
+  "kod": "BLK",
+  "nazwa": "Black Bolt",
+  "data": "2025-07-18",
+  "kartWBazie": 172,
+  "nadrukowanaSuma": 86
+ },
+ {
+  "kod": "WHT",
+  "nazwa": "White Flare",
+  "data": "2025-07-18",
+  "kartWBazie": 173,
+  "nadrukowanaSuma": 86
+ },
+ {
+  "kod": "DRI",
+  "nazwa": "Destined Rivals",
+  "data": "2025-05-30",
+  "kartWBazie": 244,
+  "nadrukowanaSuma": 182
+ },
+ {
+  "kod": "JTG",
+  "nazwa": "Journey Together",
+  "data": "2025-03-28",
+  "kartWBazie": 190,
+  "nadrukowanaSuma": 159
+ },
+ {
+  "kod": "PRE",
+  "nazwa": "Prismatic Evolutions",
+  "data": "2025-01-17",
+  "kartWBazie": 180,
+  "nadrukowanaSuma": 131
+ },
+ {
+  "kod": "SSP",
+  "nazwa": "Surging Sparks",
+  "data": "2024-11-08",
+  "kartWBazie": 252,
+  "nadrukowanaSuma": 191
+ },
+ {
+  "kod": "SCR",
+  "nazwa": "Stellar Crown",
+  "data": "2024-09-13",
+  "kartWBazie": 175,
+  "nadrukowanaSuma": 142
+ },
+ {
+  "kod": "SFA",
+  "nazwa": "Shrouded Fable",
+  "data": "2024-08-02",
+  "kartWBazie": 99,
+  "nadrukowanaSuma": 64
+ },
+ {
+  "kod": "TWM",
+  "nazwa": "Twilight Masquerade",
+  "data": "2024-05-24",
+  "kartWBazie": 226,
+  "nadrukowanaSuma": 167
+ },
+ {
+  "kod": "TEF",
+  "nazwa": "Temporal Forces",
+  "data": "2024-03-22",
+  "kartWBazie": 218,
+  "nadrukowanaSuma": 162
+ },
+ {
+  "kod": "PAF",
+  "nazwa": "Paldean Fates",
+  "data": "2024-01-26",
+  "kartWBazie": 245,
+  "nadrukowanaSuma": 91
+ },
+ {
+  "kod": "PAR",
+  "nazwa": "Paradox Rift",
+  "data": "2023-11-03",
+  "kartWBazie": 266,
+  "nadrukowanaSuma": 182
+ },
+ {
+  "kod": "MEW",
+  "nazwa": "Pokémon 151",
+  "data": "2023-09-22",
+  "kartWBazie": 207,
+  "nadrukowanaSuma": 165
+ },
+ {
+  "kod": "OBF",
+  "nazwa": "Obsidian Flames",
+  "data": "2023-08-11",
+  "kartWBazie": 230,
+  "nadrukowanaSuma": 197
+ },
+ {
+  "kod": "PAL",
+  "nazwa": "Paldea Evolved",
+  "data": "2023-06-09",
+  "kartWBazie": 279,
+  "nadrukowanaSuma": 193
+ },
+ {
+  "kod": "SVI",
+  "nazwa": "Scarlet & Violet",
+  "data": "2023-03-31",
+  "kartWBazie": 258,
+  "nadrukowanaSuma": 198
+ },
+ {
+  "kod": "SVE",
+  "nazwa": "Scarlet & Violet Energy",
+  "data": "2023-03-30",
+  "kartWBazie": 24,
+  "nadrukowanaSuma": null
+ },
+ {
+  "kod": "SVP",
+  "nazwa": "Scarlet & Violet Promos",
+  "data": "",
+  "kartWBazie": 217,
+  "nadrukowanaSuma": null
+ }
 ]
