@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Silnik } from '../ocr/silnik.ts'
 import { kamery, mozliwosci, naKlatki, otworz, ramkaNaKlatce, ustawLatarke, ustawZoom, zatrzymaj } from '../skaner/aparat.ts'
 import { Glosowanie } from '../skaner/odczyt.ts'
-import { ostroscSzarych, szareZWycinka } from '../skaner/ostrosc.ts'
+import { miniatura, ostroscSzarych, roznicaMiniatur, szareZWycinka } from '../skaner/ostrosc.ts'
 import { rozpoznaj, type Tryb } from '../skaner/rozpoznawanie.ts'
 import { Sesja } from '../skaner/sesja.ts'
 import { magazyn, useDane, useStan } from '../stan/kontekst.ts'
+import { Proba, type WpisProby } from './Proba.tsx'
 import { SzukajKarty } from './SzukajKarty.tsx'
 import { Obrazek, Panel } from './wspolne.tsx'
 
@@ -28,7 +29,12 @@ export function Skaner() {
   const { stany } = useStan()
   const sesjaRef = useRef<Sesja | null>(null)
   sesjaRef.current ??= new Sesja((karta, delta) => magazyn.zmien(karta, delta))
-  const sesja = sesjaRef.current
+  const [proba, setProba] = useState<WpisProby[] | null>(null)
+  const probna = useRef<Sesja | null>(null)
+  // W probie ta sama logika skanera, tylko bez zapisu do kolekcji.
+  const sesja = proba ? (probna.current ??= new Sesja(() => {})) : sesjaRef.current
+  const poczatek = useRef<number | null>(null)
+  const ostatniOdczyt = useRef('')
 
   const video = useRef<HTMLVideoElement>(null)
   const kontener = useRef<HTMLDivElement>(null)
@@ -48,13 +54,17 @@ export function Skaner() {
   const [inna, setInna] = useState('')
   const odswiez = useCallback(() => setWersja((v) => v + 1), [])
 
-  const nowaKarta = useCallback(() => {
+  const nowaKarta = useCallback((sposob: WpisProby['sposob'] = 'sam') => {
+    const ms = sposob === 'sam' && poczatek.current !== null ? Math.round(performance.now() - poczatek.current) : null
+    poczatek.current = null
+    const karta = sesja.czeka
+    setProba((p) => p && [...p, { karta, ms, sposob, odczyt: ostatniOdczyt.current }])
     setBlysk((b) => b + 1)
     setPodpowiedzi([])
     setInna('')
     sygnal()
     odswiez()
-  }, [odswiez])
+  }, [odswiez, sesja])
 
   const stop = useCallback(() => {
     zatrzymaj(strumien.current)
@@ -115,7 +125,7 @@ export function Skaner() {
     if (!wlaczony) return
     const v = video.current!
     const klatka = document.createElement('canvas')
-    const glosy = new Glosowanie(tryb === 'karta' ? 2 : 3)
+    const glosy = new Glosowanie(3)
     let zajete = false
     let poprzednia: Float32Array | null = null
     let ruchOdOstatniej = false
@@ -129,21 +139,20 @@ export function Skaner() {
       klatka.height = Math.round(r.sh)
       klatka.getContext('2d', { willReadFrequently: true })!.drawImage(v, r.sx, r.sy, r.sw, r.sh, 0, 0, klatka.width, klatka.height)
 
-      // Ruch: porownanie bardzo malych kopii kolejnych klatek.
-      const mala = szareZWycinka(klatka, 24)
-      let roznica = 0
-      if (poprzednia && poprzednia.length === mala.szare.length) {
-        for (let i = 0; i < mala.szare.length; i++) roznica += Math.abs(mala.szare[i] - poprzednia[i])
-        roznica /= mala.szare.length
-      }
-      poprzednia = mala.szare
+      const srednie = szareZWycinka(klatka, 320)
+
+      // Ruch: porownanie usrednionych, bardzo malych kopii kolejnych klatek.
+      const mala = miniatura(srednie.szare, srednie.w, srednie.h)
+      const roznica = poprzednia ? roznicaMiniatur(mala, poprzednia) : 0
+      poprzednia = mala
       if (roznica > 14) {
         ruchOdOstatniej = true
+        poczatek.current = null
+        maksOstrosc = 0
         glosy.wyczysc()
       }
 
       // Nieostre i rozmazane w ruchu klatki odrzucamy przed rozpoznawaniem.
-      const srednie = szareZWycinka(klatka, 320)
       const o = ostroscSzarych(srednie.szare, srednie.w, srednie.h)
       maksOstrosc = Math.max(o, maksOstrosc * 0.995)
       const czas = performance.now()
@@ -152,11 +161,13 @@ export function Skaner() {
         return
       }
 
+      poczatek.current ??= czas
       zajete = true
       rozpoznaj(silnik.current, baza, klatka, tryb)
         .then((wynik) => {
           if (przerwane) return
           const teraz = performance.now()
+          ostatniOdczyt.current = `${wynik.tekst.trim()} / ${wynik.nazwa.trim()}`
           if (wynik.pewne) {
             niepewneOd = 0
             const karta = glosy.dodaj(wynik.karty[0], teraz)
@@ -199,14 +210,15 @@ export function Skaner() {
     return () => document.removeEventListener('visibilitychange', schowana)
   }, [sesja, odswiez, uruchomKamere])
 
+  // Tylko przy wyjsciu ze skanera (nie przy wlaczaniu proby).
   useEffect(
     () => () => {
-      sesja.domknij()
+      sesjaRef.current?.domknij()
       stop()
       silnik.current?.zamknij()
       silnik.current = null
     },
-    [sesja, stop],
+    [stop],
   )
 
   const czeka = sesja.czeka ? baza.karta(sesja.czeka) : undefined
@@ -215,9 +227,9 @@ export function Skaner() {
     sesja.ilosc(n)
     odswiez()
   }
-  const wybierz = (id: string) => {
+  const wybierz = (id: string, sposob: WpisProby['sposob'] = 'wybrana') => {
     sesja.wybierz(id)
-    nowaKarta()
+    nowaKarta(sposob)
   }
 
   return (
@@ -321,7 +333,27 @@ export function Skaner() {
         </div>
       )}
 
-      {czeka && (
+      {proba && (
+        <Proba
+          wpisy={proba}
+          ocen={(i, ocena) => setProba((p) => p && p.map((w, j) => (j === i ? { ...w, ocena } : w)))}
+          nieRozpoznal={() => {
+            poczatek.current = null
+            setPodpowiedzi([])
+            setProba((p) => p && [...p, { karta: null, ms: null, sposob: 'brak', odczyt: ostatniOdczyt.current }])
+          }}
+          zakoncz={() => {
+            probna.current = null
+            setProba(null)
+          }}
+          opis={() => {
+            const v = video.current
+            return `Tryb: ${tryb}, obraz ${v?.videoWidth}x${v?.videoHeight}, zoom ${zoom?.v ?? '–'}`
+          }}
+        />
+      )}
+
+      {czeka && !proba && (
         <div className="rozpoznana">
           <Obrazek karta={czeka} />
           <div>
@@ -352,7 +384,7 @@ export function Skaner() {
         </div>
       )}
 
-      <div className="akcje">
+      <div className="akcje" hidden={!!proba}>
         <button
           disabled={!sesja.czeka && !sesja.wpisy.length}
           onClick={() => {
@@ -363,9 +395,18 @@ export function Skaner() {
           Cofnij
         </button>
         <button onClick={() => setReczne(true)}>Dodaj ręcznie</button>
+        <button
+          onClick={() => {
+            sesja.domknij()
+            poczatek.current = null
+            setProba([])
+          }}
+        >
+          Próba 30 kart
+        </button>
       </div>
 
-      {sesja.wpisy.length > 0 && (
+      {!proba && sesja.wpisy.length > 0 && (
         <>
           <h3>Ta sesja</h3>
           {[...sesja.wpisy].reverse().map((w) => {
@@ -406,7 +447,7 @@ export function Skaner() {
         <Panel tytul="Dodaj ręcznie" zamknij={() => setReczne(false)}>
           <SzukajKarty
             wybierz={(id) => {
-              wybierz(id)
+              wybierz(id, 'recznie')
               setReczne(false)
             }}
           />

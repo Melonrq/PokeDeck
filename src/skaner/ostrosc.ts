@@ -17,6 +17,29 @@ export function szareZWycinka(zrodlo: HTMLCanvasElement, szerokosc = 320) {
   return { szare, w, h }
 }
 
+/**
+ * Srednie jasnosci w siatce blokow, do wykrywania ruchu. Trzeba usredniac caly blok:
+ * zwykle zmniejszenie plotna probkuje pojedyncze piksele i drzenie reki wyglada jak ruch.
+ */
+export function miniatura(szare: Float32Array, w: number, h: number, bok = Math.max(1, Math.round(w / 24))): Float32Array {
+  const mw = Math.floor(w / bok)
+  const mh = Math.floor(h / bok)
+  const m = new Float32Array(mw * mh)
+  for (let y = 0; y < mh * bok; y++) {
+    for (let x = 0; x < mw * bok; x++) m[Math.floor(y / bok) * mw + Math.floor(x / bok)] += szare[y * w + x]
+  }
+  for (let i = 0; i < m.length; i++) m[i] /= bok * bok
+  return m
+}
+
+/** Srednia bezwzgledna roznica dwoch miniatur tej samej wielkosci. */
+export function roznicaMiniatur(a: Float32Array, b: Float32Array): number {
+  if (a.length !== b.length || !a.length) return 0
+  let s = 0
+  for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i])
+  return s / a.length
+}
+
 export function ostroscSzarych(szare: Float32Array, w: number, h: number): number {
   let suma = 0
   let kwadraty = 0

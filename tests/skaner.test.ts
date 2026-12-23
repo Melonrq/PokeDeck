@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { Baza } from '../src/logika/baza.ts'
 import { czytajLinie, decyduj, Glosowanie, kandydaci, pasujeNazwa } from '../src/skaner/odczyt.ts'
+import { miniatura, roznicaMiniatur } from '../src/skaner/ostrosc.ts'
 
 const dane = (p: string) => JSON.parse(readFileSync(new URL(`../public/dane/${p}`, import.meta.url), 'utf8'))
 const baza = new Baza(dane('karty.json'), dane('sety.json'))
@@ -37,6 +38,14 @@ describe('odczyt linii', () => {
     const karty = k.karty.map((id) => ({ id, nazwa: baza.karta(id)!.nazwa, podstawowa: false }))
     expect(decyduj(k, karty, 'STAGE2 Dragapult ex')).toEqual({ karty: ['TWM 130'], pewne: true })
     expect(decyduj(k, karty, 'Pikachu')).toBeNull()
+  })
+
+  it('drzenie obrazu to nie ruch, a inna karta to ruch', () => {
+    // Drobne paski przesuniete o 2 piksele: probkowanie pojedynczych pikseli uznaloby to za zmiane.
+    const obraz = (przesuniecie: number, tlo = 0) => Float32Array.from({ length: 312 * 312 }, (_, i) => (((i % 312) + przesuniecie) % 6 < 3 ? 30 : 220) + tlo)
+    const a = miniatura(obraz(0), 312, 312)
+    expect(roznicaMiniatur(a, miniatura(obraz(2), 312, 312))).toBeLessThan(14)
+    expect(roznicaMiniatur(a, miniatura(obraz(0, 35), 312, 312))).toBeGreaterThan(14)
   })
 
   it('glosowanie wymaga zgodnych klatek', () => {
