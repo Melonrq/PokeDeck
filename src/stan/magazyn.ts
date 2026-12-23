@@ -114,6 +114,15 @@ export class Magazyn {
     this.zapisz('decki', d)
   }
 
+  oznaczNiewyslane() {
+    const o = [...this.operacje.values()].map((x) => ({ ...x, wyslana: false }))
+    o.forEach((x) => this.operacje.set(x.id, x))
+    this.zapisz('operacje', o)
+    const d = [...this.decki.values()].map((x) => ({ ...x, wyslana: false }))
+    d.forEach((x) => this.decki.set(x.id, x))
+    this.zapisz('decki', d)
+  }
+
   /** Scala wpisy z chmury albo z pliku. Operacje po identyfikatorze, decki: wygrywa nowszy. */
   scal(operacje: Operacja[], decki: DeckZapisany[], zChmury: boolean) {
     const o = operacje.filter((x) => !this.operacje.has(x.id)).map((x) => ({ ...x, wyslana: zChmury }))

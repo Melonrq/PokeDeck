@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { magazyn, useDane } from '../stan/kontekst.ts'
+import { Konto } from './Konto.tsx'
 
 export function Wiecej() {
   const { baza, meta } = useDane()
@@ -33,6 +34,8 @@ export function Wiecej() {
 
   return (
     <section>
+      <Konto />
+
       <h2>Kopia zapasowa</h2>
       <p className="cichy">Zapisz kolekcję i decki do pliku albo wczytaj je z wcześniejszej kopii. Wczytanie dodaje to, czego brakuje, i niczego nie kasuje.</p>
       <div className="akcje">

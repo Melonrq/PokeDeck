@@ -32,7 +32,11 @@ export function App() {
       json<Meta>('dane/meta.json').catch(() => ({ karty: 0 })),
       magazyn.wczytaj(),
     ])
-      .then(([karty, sety, meta]) => setDane({ baza: new Baza(karty, sety), meta }))
+      .then(([karty, sety, meta]) => {
+        setDane({ baza: new Baza(karty, sety), meta })
+        // Zalogowany wczesniej: synchronizacja rusza od razu, bez wchodzenia w ustawienia.
+        if (localStorage.getItem('chmura.konto')) void import('../stan/chmura.ts').catch(() => {})
+      })
       .catch((e) => setBlad(`Nie udało się uruchomić aplikacji: ${e.message}`))
   }, [])
 
