@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { brakiZlozonego, eksportBrakow, odepnij, policz, rozloz, zloz, type Dzial, type Wiersz } from '../logika/deck.ts'
 import { liczbaKart } from '../logika/lista.ts'
 import type { Deck } from '../logika/typy.ts'
@@ -17,12 +17,15 @@ export function WidokDecku({
   zapisany,
   wroc,
   poZapisie,
+  naglowek,
 }: {
   deck: Deck
   zapisany: boolean
   wroc: () => void
   /** Deck z rankingu po zapisaniu staje sie wlasnym deckiem. */
   poZapisie?: (id: string) => void
+  /** Np. wybor listy z rankingu, pod przyciskiem powrotu. */
+  naglowek?: ReactNode
 }) {
   const { baza, meta } = useDane()
   const { stany, decki } = useStan()
@@ -62,6 +65,7 @@ export function WidokDecku({
       <button className="wroc" onClick={wroc}>
         ‹ Wróć
       </button>
+      {naglowek}
       {zapisany ? (
         <input
           className="nazwa-decku"

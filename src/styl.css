@@ -77,9 +77,9 @@ button.wybrany { border-color: var(--akcent); }
 .ustawienia-aparatu { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ustawienia-aparatu label { flex: 1 1 100%; }
 .ustawienia-aparatu input { width: 100%; }
-.rozpoznana { display: flex; gap: 12px; background: var(--karta); border: 2px solid var(--akcent); border-radius: 14px; padding: 10px; margin: 10px 0; }
-.rozpoznana img { width: 92px; border-radius: 7px; align-self: flex-start; }
-.ilosci { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.ilosci button { min-width: 44px; }
-.ilosci input { width: 70px; }
+.rozpoznana { display: grid; grid-template-columns: 46px 1fr; gap: 8px 10px; align-items: center; background: var(--karta); border: 2px solid var(--akcent); border-radius: 14px; padding: 8px; margin: 8px 0; }
+.rozpoznana img { width: 46px; border-radius: 4px; }
+.ilosci { grid-column: 1 / -1; display: flex; gap: 6px; }
+.ilosci button { flex: 1; min-width: 44px; }
+.ilosci input { width: 68px; min-width: 0; }
 [hidden] { display: none !important; }

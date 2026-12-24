@@ -68,6 +68,7 @@ export function Skaner() {
     setBlysk((b) => b + 1)
     setPodpowiedzi([])
     setInna('')
+    setKomunikat('')
     sygnal()
     odswiez()
   }, [odswiez, sesja])
@@ -298,14 +299,102 @@ export function Skaner() {
           Włącz skaner
         </button>
       )}
-      {komunikat && <p className="uwaga-box">{komunikat}</p>}
-
       <div className="podglad" ref={kontener} hidden={!wlaczony}>
         <video ref={video} playsInline muted autoPlay />
         <div className={`ramka ${tryb}`} ref={ramka}>
           {tryb === 'karta' && <span className="linia-numeru" />}
         </div>
         {blysk > 0 && <div key={blysk} className="blysk" />}
+      </div>
+
+      {komunikat && <p className="uwaga-box">{komunikat}</p>}
+
+      {podpowiedzi.length > 0 && (
+        <div className="uwaga-box">
+          {podpowiedzi.length === 1 ? 'Czy to ta karta? Dotknij obrazka, żeby potwierdzić.' : 'Nie jestem pewien. Która to karta?'}
+          <div className="siatka">
+            {podpowiedzi.map((id) => (
+              <button key={id} className="kafel" onClick={() => wybierz(id)}>
+                <Obrazek karta={baza.karta(id)} />
+                <span className="podpis">{id}</span>
+              </button>
+            ))}
+          </div>
+          <button onClick={odrzuc}>{podpowiedzi.length === 1 ? 'Nie' : 'Żadna'}</button>
+        </div>
+      )}
+
+      {proba && (
+        <Proba
+          wpisy={proba}
+          ocen={(i, ocena) => setProba((p) => p && p.map((w, j) => (j === i ? { ...w, ocena } : w)))}
+          nieRozpoznal={() => {
+            poczatek.current = null
+            odrzuc()
+            setProba((p) => p && [...p, { karta: null, ms: null, sposob: 'brak', odczyt: ostatniOdczyt.current }])
+          }}
+          zakoncz={() => {
+            probna.current = null
+            setProba(null)
+          }}
+          opis={() => {
+            const v = video.current
+            return `Tryb: ${tryb}, obraz ${v?.videoWidth}x${v?.videoHeight}, zoom ${zoom?.v ?? '–'}`
+          }}
+        />
+      )}
+
+      {czeka && !proba && (
+        <div className="rozpoznana">
+          <Obrazek karta={czeka} />
+          <div>
+            <strong>{czeka.nazwa}</strong>{' '}
+            <span className="cichy">
+              {czeka.set} {czeka.numer}
+            </span>
+            <div>
+              masz {mam}, będzie {mam + 1}
+            </div>
+          </div>
+          <div className="ilosci">
+              {[1, 2, 3, 4].map((n) => (
+                <button key={n} onClick={() => podaj(n)}>
+                  {n}
+                </button>
+              ))}
+              <input
+                inputMode="numeric"
+                placeholder="inna"
+                aria-label="Inna ilość"
+                value={inna}
+                onChange={(e) => setInna(e.target.value.replace(/\D/g, '').slice(0, 3))}
+                onKeyDown={(e) => e.key === 'Enter' && inna && podaj(Number(inna))}
+              />
+              {inna && <button onClick={() => podaj(Number(inna))}>OK</button>}
+          </div>
+        </div>
+      )}
+
+      <div className="akcje" hidden={!!proba}>
+        <button
+          disabled={!sesja.czeka && !sesja.wpisy.length}
+          onClick={() => {
+            sesja.cofnij()
+            odswiez()
+          }}
+        >
+          Cofnij
+        </button>
+        <button onClick={() => setReczne(true)}>Dodaj ręcznie</button>
+        <button
+          onClick={() => {
+            sesja.domknij()
+            poczatek.current = null
+            setProba([])
+          }}
+        >
+          Próba 30 kart
+        </button>
       </div>
 
       {wlaczony && (
@@ -376,94 +465,6 @@ export function Skaner() {
           </div>
         </>
       )}
-
-      {podpowiedzi.length > 0 && (
-        <div className="uwaga-box">
-          {podpowiedzi.length === 1 ? 'Czy to ta karta? Dotknij obrazka, żeby potwierdzić.' : 'Nie jestem pewien. Która to karta?'}
-          <div className="siatka">
-            {podpowiedzi.map((id) => (
-              <button key={id} className="kafel" onClick={() => wybierz(id)}>
-                <Obrazek karta={baza.karta(id)} />
-                <span className="podpis">{id}</span>
-              </button>
-            ))}
-          </div>
-          <button onClick={odrzuc}>{podpowiedzi.length === 1 ? 'Nie' : 'Żadna'}</button>
-        </div>
-      )}
-
-      {proba && (
-        <Proba
-          wpisy={proba}
-          ocen={(i, ocena) => setProba((p) => p && p.map((w, j) => (j === i ? { ...w, ocena } : w)))}
-          nieRozpoznal={() => {
-            poczatek.current = null
-            odrzuc()
-            setProba((p) => p && [...p, { karta: null, ms: null, sposob: 'brak', odczyt: ostatniOdczyt.current }])
-          }}
-          zakoncz={() => {
-            probna.current = null
-            setProba(null)
-          }}
-          opis={() => {
-            const v = video.current
-            return `Tryb: ${tryb}, obraz ${v?.videoWidth}x${v?.videoHeight}, zoom ${zoom?.v ?? '–'}`
-          }}
-        />
-      )}
-
-      {czeka && !proba && (
-        <div className="rozpoznana">
-          <Obrazek karta={czeka} />
-          <div>
-            <strong>{czeka.nazwa}</strong>
-            <div className="cichy">
-              {czeka.set} {czeka.numer}
-            </div>
-            <div>
-              masz {mam}, będzie {mam + 1}
-            </div>
-            <div className="ilosci">
-              {[1, 2, 3, 4].map((n) => (
-                <button key={n} onClick={() => podaj(n)}>
-                  {n}
-                </button>
-              ))}
-              <input
-                inputMode="numeric"
-                placeholder="inna"
-                aria-label="Inna ilość"
-                value={inna}
-                onChange={(e) => setInna(e.target.value.replace(/\D/g, '').slice(0, 3))}
-                onKeyDown={(e) => e.key === 'Enter' && inna && podaj(Number(inna))}
-              />
-              {inna && <button onClick={() => podaj(Number(inna))}>OK</button>}
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className="akcje" hidden={!!proba}>
-        <button
-          disabled={!sesja.czeka && !sesja.wpisy.length}
-          onClick={() => {
-            sesja.cofnij()
-            odswiez()
-          }}
-        >
-          Cofnij
-        </button>
-        <button onClick={() => setReczne(true)}>Dodaj ręcznie</button>
-        <button
-          onClick={() => {
-            sesja.domknij()
-            poczatek.current = null
-            setProba([])
-          }}
-        >
-          Próba 30 kart
-        </button>
-      </div>
 
       {!proba && sesja.wpisy.length > 0 && (
         <>

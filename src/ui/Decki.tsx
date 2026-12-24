@@ -67,20 +67,24 @@ export function Decki() {
   if (wybranyTyp && deckZRankingu && typ) {
     return (
       <>
-        <label className="wybor-listy">
-          Lista
-          <select value={typ.lista} onChange={(e) => setTyp({ id: typ.id, lista: Number(e.target.value) })}>
-            {wybranyTyp.listy.map((l, i) => (
-              <option key={i} value={i}>
-                {l.miejsce ? `${l.miejsce}. miejsce` : 'bez miejsca'} z {l.graczy}, {l.bilans}, {l.data}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p className="cichy">{wybranyTyp.listy[typ.lista].turniej}</p>
         <WidokDecku
           key={`${typ.id}-${typ.lista}`}
           deck={deckZRankingu}
+          naglowek={
+            <>
+              <label className="wybor-listy">
+                Lista
+                <select value={typ.lista} onChange={(e) => setTyp({ id: typ.id, lista: Number(e.target.value) })}>
+                  {wybranyTyp.listy.map((l, i) => (
+                    <option key={i} value={i}>
+                      {l.miejsce ? `${l.miejsce}. miejsce` : 'bez miejsca'} z {l.graczy}, {l.bilans}, {l.data}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="cichy">{wybranyTyp.listy[typ.lista].turniej}</p>
+            </>
+          }
           zapisany={false}
           wroc={() => setTyp(null)}
           poZapisie={(id) => {
