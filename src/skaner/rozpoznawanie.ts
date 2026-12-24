@@ -2,7 +2,7 @@
 import { rodzaj, type Baza } from '../logika/baza.ts'
 import { przygotujLinie, type Silnik } from '../ocr/silnik.ts'
 import { obszarTekstuNaPlotnie } from '../ocr/przytnij.ts'
-import { czytajLinie, decyduj, kandydaci, type Decyzja, type Linia } from './odczyt.ts'
+import { czytajLinie, decyduj, kandydaci, litery, type Decyzja, type Linia } from './odczyt.ts'
 
 export type Tryb = 'karta' | 'rog'
 type Obszar = { x: number; y: number; w: number; h: number }
@@ -37,6 +37,14 @@ async function czytajObszar(silnik: Silnik, plotno: HTMLCanvasElement, przycinaj
   return silnik.czytaj(przygotujLinie(plotno, o.sx, o.sy, o.sw, o.sh))
 }
 
+const slowniki = new WeakMap<Baza, string[]>()
+/** Wszystkie nazwy z bazy, do sprawdzania, czy do odczytu nie pasuje lepsza. */
+function nazwyKart(baza: Baza) {
+  let s = slowniki.get(baza)
+  if (!s) slowniki.set(baza, (s = [...new Set(baza.karty.map((k) => litery(k.nazwa)))]))
+  return s
+}
+
 const ocena = (l: Linia) => (l.numer ? 2 : 0) + (l.kod ? 1 : 0) + (l.suma !== null ? 1 : 0)
 
 export type Rozpoznanie = Decyzja & { linia: Linia; tekst: string; nazwa: string }
@@ -63,12 +71,22 @@ export async function rozpoznaj(silnik: Silnik, baza: Baza, klatka: HTMLCanvasEl
 
   let nazwa = ''
   let decyzja: Decyzja = { karty: k.karty, pewne: false }
-  const karty = k.karty.map((id) => ({ id, nazwa: baza.karta(id)!.nazwa, podstawowa: rodzaj(baza.karta(id)!) === 'EnergiaPodstawowa' }))
-  for (const obszar of OBSZARY.karta.nazwy) {
-    nazwa = (await czytajObszar(silnik, wytnij(klatka, obszar))).tekst
-    const wynik = decyduj(k, karty, nazwa)
+  const karty = k.karty.map((id) => {
+    const karta = baza.karta(id)!
+    const r = rodzaj(karta)
+    return { id, nazwa: karta.nazwa, podstawowa: r === 'EnergiaPodstawowa', pokemon: r === 'Pokemon' }
+  })
+  for (const [i, obszar] of OBSZARY.karta.nazwy.entries()) {
+    // Druga linijka to nazwa trenera albo energii. U Pokemonow stoi tam "Evolves from ..."
+    // z nazwa innej karty, wiec Pokemonow tym wycinkiem nie potwierdzamy.
+    const dla = i === 0 ? karty : karty.filter((x) => !x.pokemon)
+    if (!dla.length) continue
+    const odczyt = (await czytajObszar(silnik, wytnij(klatka, obszar))).tekst
+    nazwa ||= odczyt
+    const wynik = decyduj(k, dla, odczyt, nazwyKart(baza))
     if (wynik) {
       decyzja = wynik
+      nazwa = odczyt
       break
     }
   }

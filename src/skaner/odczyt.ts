@@ -35,8 +35,11 @@ export function kandydaci(linia: Linia, baza: Baza): Kandydaci {
   const nic = { karty: [], pewne: false }
   if (!linia.numer) return nic
   const pasujeSuma = (kod: string) => {
+    if (linia.suma === null) return BEZ_SUMY.includes(kod)
     const s = baza.sety.find((x) => x.kod === kod)
-    return linia.suma === null ? BEZ_SUMY.includes(kod) : s?.nadrukowanaSuma === linia.suma
+    if (!s || BEZ_SUMY.includes(kod)) return false
+    // Nowy set bez znanej sumy: wystarczy odczytany kod, bo nazwa i tak musi sie zgadzac.
+    return s.nadrukowanaSuma === linia.suma || s.nadrukowanaSuma === null
   }
   if (linia.kod && pasujeSuma(linia.kod)) {
     const k = baza.znajdz(linia.kod, linia.numer)
@@ -60,33 +63,48 @@ export function kandydaci(linia: Linia, baza: Baza): Kandydaci {
   return { karty, pewne: false }
 }
 
-function odleglosc(a: string, b: string) {
-  const w = Array.from({ length: b.length + 1 }, (_, i) => i)
-  for (let i = 1; i <= a.length; i++) {
-    let poprzedni = w[0]
-    w[0] = i
-    for (let j = 1; j <= b.length; j++) {
-      const t = w[j]
-      w[j] = Math.min(w[j] + 1, w[j - 1] + 1, poprzedni + (a[i - 1] === b[j - 1] ? 0 : 1))
+/** Z iloma pomylkami `n` wystepuje gdzies w `o` (algorytm Sellersa). */
+function odlegloscW(o: string, n: string) {
+  const kol = Array.from({ length: n.length + 1 }, (_, i) => i)
+  let min = n.length
+  for (const znak of o) {
+    let poprzedni = 0
+    for (let i = 1; i <= n.length; i++) {
+      const t = kol[i]
+      kol[i] = Math.min(t + 1, kol[i - 1] + 1, poprzedni + (n[i - 1] === znak ? 0 : 1))
       poprzedni = t
     }
+    min = Math.min(min, kol[n.length])
   }
-  return w[b.length]
+  return min
 }
 
-const litery = (s: string) => normalizujNazwe(s).replace(/[^a-z]/g, '')
+export const litery = (s: string) => normalizujNazwe(s).replace(/[^a-z0-9]/g, '')
+const tolerancja = (n: string) => Math.floor(n.length / 5)
 
-/** Czy odczytana gorna linia karty zawiera te nazwe (z tolerancja drobnych pomylek). */
-export function pasujeNazwa(odczyt: string, nazwa: string): boolean {
-  const o = litery(odczyt)
+/**
+ * Czy odczytana gorna linia karty zawiera te nazwe (z tolerancja drobnych pomylek).
+ * `wszystkie` to nazwy z bazy po `litery`: gdy do odczytu pasuje pelniejsza albo blizsza
+ * nazwa ("Pikachu ex" zamiast "Pikachu", "Kadabra" zamiast "Abra"), ta odpada.
+ */
+export function pasujeNazwa(odczyt: string, nazwa: string, wszystkie: string[] = []): boolean {
+  // "Evolves from Dreepy" to nazwa poprzedniej karty, nie tej.
+  const o = litery(odczyt).split('evolves')[0]
   const n = litery(nazwa)
-  if (!n || o.length < n.length - 2) return false
-  if (o.includes(n)) return true
-  const dopuszczalne = Math.floor(n.length / 5)
-  for (let dl = n.length - 1; dl <= n.length + 1; dl++) {
-    for (let od = 0; od + dl <= o.length; od++) if (odleglosc(o.slice(od, od + dl), n) <= dopuszczalne) return true
-  }
-  return odleglosc(o, n) <= dopuszczalne
+  if (!n) return false
+  const d = odlegloscW(o, n)
+  if (d > tolerancja(n)) return false
+  return !wszystkie.some((m) => {
+    if (n.includes(m)) return false
+    if (m.includes(n)) {
+      // Dluzsza nazwa wygrywa, gdy widac (prawie cale) to, o co jest dluzsza. Jedna pomylka
+      // na "ex" czy "Mega" wystarczy, ale "STAGE" to jeszcze nie "Mega".
+      const dm = odlegloscW(o, m)
+      const nadmiar = m.length - n.length
+      return dm <= tolerancja(m) && dm < nadmiar && dm - d <= Math.max(1, Math.floor(nadmiar / 4))
+    }
+    return d > 0 && m.length >= n.length - 1 && odlegloscW(o, m) < d
+  })
 }
 
 export type Decyzja = { karty: Id[]; pewne: boolean }
@@ -99,17 +117,18 @@ export function decyduj(
   k: Kandydaci,
   karty: { id: Id; nazwa: string; podstawowa: boolean }[],
   odczytNazwy: string,
+  wszystkie: string[] = [],
 ): Decyzja | null {
   // Na podstawowych energiach nazwy nie ma w naglowku; wystarczy pewny kod i numer.
   if (k.pewne && karty[0]?.podstawowa) return { karty: k.karty, pewne: true }
-  const pasujace = karty.filter((x) => pasujeNazwa(odczytNazwy, x.nazwa)).map((x) => x.id)
+  const pasujace = karty.filter((x) => pasujeNazwa(odczytNazwy, x.nazwa, wszystkie)).map((x) => x.id)
   if (!pasujace.length) return null
   return { karty: pasujace, pewne: pasujace.length === 1 }
 }
 
-/** Zbiera glosy z kolejnych ostrych klatek. */
+/** Zbiera glosy z ostatnich ostrych klatek. */
 export class Glosowanie {
-  private glosy = new Map<Id, number>()
+  private okno: Id[] = []
   private ostatni = 0
   private readonly potrzeba: number
 
@@ -118,16 +137,17 @@ export class Glosowanie {
   }
 
   wyczysc() {
-    this.glosy.clear()
+    this.okno = []
   }
 
-  /** Zwraca karte, gdy zebrala dosc glosow i wyraznie prowadzi. */
+  /** Zwraca karte z tej klatki, gdy w ostatnich klatkach ma dosc glosow i wyraznie prowadzi. */
   dodaj(karta: Id, czas: number): Id | null {
-    if (czas - this.ostatni > 2500) this.glosy.clear()
+    if (czas - this.ostatni > 2500) this.okno = []
     this.ostatni = czas
-    this.glosy.set(karta, (this.glosy.get(karta) ?? 0) + 1)
-    const [pierwszy, drugi] = [...this.glosy.entries()].sort((a, b) => b[1] - a[1])
-    if (pierwszy[1] >= this.potrzeba && pierwszy[1] >= 2 * (drugi?.[1] ?? 0)) return pierwszy[0]
-    return null
+    this.okno = [...this.okno, karta].slice(-(this.potrzeba + 2))
+    const swoje = this.okno.filter((x) => x === karta).length
+    const inne = this.okno.filter((x) => x !== karta)
+    const rywal = Math.max(0, ...inne.map((x) => inne.filter((y) => y === x).length))
+    return swoje >= this.potrzeba && swoje >= 2 * rywal ? karta : null
   }
 }

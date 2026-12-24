@@ -163,7 +163,9 @@ export function Decki() {
                     <em>{String(t.udzial).replace('.', ',')}% graczy</em>
                   </span>
                   <span className={`znacznik ${werdykt.rodzaj}`}>
-                    {werdykt.brakuje ? `brakuje ${werdykt.brakuje}${werdykt.koszt ? ` · ${euro(werdykt.koszt)}` : ''}` : 'masz wszystko'}
+                    {werdykt.brakuje
+                      ? `brakuje ${werdykt.brakuje} · ${werdykt.koszt ? `${euro(werdykt.koszt)}${werdykt.kosztNiepelny ? ' + bez ceny' : ''}` : 'brak ceny'}`
+                      : 'masz wszystko'}
                   </span>
                 </button>
               ))}

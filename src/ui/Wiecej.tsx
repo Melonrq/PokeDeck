@@ -37,7 +37,7 @@ export function Wiecej() {
       <Konto />
 
       <h2>Kopia zapasowa</h2>
-      <p className="cichy">Zapisz kolekcję i decki do pliku albo wczytaj je z wcześniejszej kopii. Wczytanie dodaje to, czego brakuje, i niczego nie kasuje.</p>
+      <p className="cichy">Zapisz kolekcję i decki do pliku albo wczytaj je z wcześniejszej kopii. Wczytanie dodaje to, czego brakuje. Niczego nie kasuje i nie cofa usunięć.</p>
       <div className="akcje">
         <button onClick={eksportuj}>Zapisz do pliku</button>
         <button onClick={() => plik.current?.click()}>Wczytaj z pliku</button>

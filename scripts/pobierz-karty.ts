@@ -93,18 +93,30 @@ async function main() {
     throw new Error(`Za malo kart: ${karty.length} (bylo ${stareKarty.length}). Nic nie zapisuje.`)
   }
 
+  // Liczbe po ukosniku widac po kartach: te ponad nia (Art Rare, Shiny Rare) zaczynaja sie zaraz za nia.
+  const suma = (kod: string) => {
+    const za = karty
+      .filter((k) => k.set === kod && /^(Art Rare|Shiny Rare)$/.test(k.rzadkosc))
+      .map((k) => parseInt(k.numer, 10))
+      .filter(Boolean)
+    return za.length ? Math.min(...za) - 1 : null
+  }
+
   const nowe = sety.map((s) => ({
     kod: s.kod,
     nazwa: s.nazwa,
     data: s.data || stareSety.find((x) => x.kod === s.kod)?.data || '',
     kartWBazie: karty.filter((k) => k.set === s.kod).length,
-    nadrukowanaSuma: stareSety.find((x) => x.kod === s.kod)?.nadrukowanaSuma ?? null,
+    nadrukowanaSuma: suma(s.kod) ?? stareSety.find((x) => x.kod === s.kod)?.nadrukowanaSuma ?? null,
   }))
+  // Gdy ktorys set sie nie pobral, czesc cen jest stara, wiec data cen zostaje poprzednia.
+  const poprzedniaData = (await czytajJson<{ ceny?: string }>('meta.json', {})).ceny
   const dzis = new Date().toISOString().slice(0, 10)
+  const dataCen = nieudane.length ? (poprzedniaData ?? dzis) : dzis
   await mkdir(DANE, { recursive: true })
   await writeFile(DANE + 'karty.json', '[\n' + karty.map((k) => JSON.stringify(k)).join(',\n') + '\n]\n')
   await writeFile(DANE + 'sety.json', JSON.stringify(nowe, null, 1) + '\n')
-  await writeFile(DANE + 'meta.json', JSON.stringify({ karty: karty.length, ceny: dzis, nieudaneSety: nieudane }) + '\n')
+  await writeFile(DANE + 'meta.json', JSON.stringify({ karty: karty.length, ceny: dataCen, nieudaneSety: nieudane }) + '\n')
   console.log(`Razem ${karty.length} kart z ${sety.length} setow. Nieudane: ${nieudane.join(', ') || 'brak'}`)
   if (nieudane.length > sety.length / 2) process.exitCode = 1
 }

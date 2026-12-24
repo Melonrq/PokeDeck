@@ -29,6 +29,7 @@ export class Magazyn {
   private operacje = new Map<string, Operacja>()
   private decki = new Map<string, DeckZapisany>()
   private sluchacze = new Set<() => void>()
+  private najnowszy = 0
   private migawka: Migawka = { stany: {}, decki: [] }
   /** Wywolywane po lokalnej zmianie (synchronizacja). */
   poZmianie: () => void = () => {}
@@ -58,8 +59,12 @@ export class Magazyn {
 
   private odswiez() {
     const stany: Stany = {}
-    for (const o of this.operacje.values()) stany[o.karta] = (stany[o.karta] ?? 0) + o.delta
-    for (const k of Object.keys(stany)) if (stany[k] <= 0) delete stany[k]
+    // Po kolei wedlug czasu i nigdy ponizej zera: gdy dwa urzadzenia usuna te sama karte,
+    // nie powstaje "dlug", ktory polknalby nastepny skan.
+    const po = [...this.operacje.values()].sort((a, b) => a.czas - b.czas || (a.id < b.id ? -1 : 1))
+    for (const o of po) stany[o.karta] = Math.max(0, (stany[o.karta] ?? 0) + o.delta)
+    for (const k of Object.keys(stany)) if (!stany[k]) delete stany[k]
+    this.najnowszy = po.at(-1)?.czas ?? 0
     const decki = [...this.decki.values()].filter((d) => !d.usuniety).sort((a, b) => b.zmieniony - a.zmieniony)
     this.migawka = { stany, decki }
     this.sluchacze.forEach((f) => f())
@@ -78,7 +83,8 @@ export class Magazyn {
     const jest = this.migawka.stany[karta] ?? 0
     const d = Math.max(-jest, delta)
     if (!d) return
-    const o: Operacja = { id: nowyId(), karta, delta: d, czas: Date.now() }
+    // Czas zawsze pozniejszy niz wszystko, co juz znamy, tez z urzadzenia ze spieszacym sie zegarem.
+    const o: Operacja = { id: nowyId(), karta, delta: d, czas: Math.max(Date.now(), this.najnowszy + 1) }
     this.operacje.set(o.id, o)
     this.zapisz('operacje', [o])
     this.odswiez()
@@ -155,7 +161,7 @@ export class Magazyn {
     if (k?.aplikacja !== 'PokeDeck' || !Array.isArray(k.operacje) || !Array.isArray(k.decki)) {
       throw new Error('To nie jest plik kopii PokeDeck')
     }
-    const ops = k.operacje.filter((o) => o && typeof o.id === 'string' && typeof o.karta === 'string' && Number.isInteger(o.delta))
+    const ops = k.operacje.filter((o) => o && typeof o.id === 'string' && typeof o.karta === 'string' && Number.isInteger(o.delta) && Number.isFinite(o.czas))
     const decki = k.decki.filter((d) => d && typeof d.id === 'string' && Array.isArray(d.pozycje))
     return this.scal(ops, decki, false)
   }

@@ -52,6 +52,12 @@ export function Skaner() {
   const [, setWersja] = useState(0)
   const [reczne, setReczne] = useState(false)
   const [inna, setInna] = useState('')
+  const [ukryta, setUkryta] = useState(false)
+  const zamontowany = useRef(true)
+  // Od kiedy trwa niepewnosc i ktore pytanie uzytkownik juz odrzucil przyciskiem "Zadna".
+  const niepewneOd = useRef(0)
+  const pytanie = useRef('')
+  const odrzucone = useRef({ klucz: '', czas: 0 })
   const odswiez = useCallback(() => setWersja((v) => v + 1), [])
 
   const nowaKarta = useCallback((sposob: WpisProby['sposob'] = 'sam') => {
@@ -81,6 +87,7 @@ export function Skaner() {
         if (!deviceId) throw e
         s = await otworz()
       }
+      if (!zamontowany.current) return zatrzymaj(s)
       strumien.current = s
       const v = video.current!
       v.srcObject = s
@@ -111,18 +118,36 @@ export function Skaner() {
       ;(navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<unknown> } }).wakeLock?.request('screen').catch(() => {})
       if (!silnik.current) {
         setKomunikat('Uruchamiam rozpoznawanie (pierwszy raz pobiera kilkanaście MB)…')
-        silnik.current = await Silnik.uruchom('ort').catch(() => Silnik.uruchom('ort118'))
+        const nowy = await Silnik.uruchom('ort').catch(() => Silnik.uruchom('ort118'))
+        // Uzytkownik mogl w tym czasie wyjsc ze skanera.
+        if (!zamontowany.current) return nowy.zamknij()
+        silnik.current = nowy
       }
       setKomunikat('')
     } catch (e) {
-      setKomunikat(`Nie udało się uruchomić skanera: ${(e as Error).message}. Możesz dodawać karty ręcznie.`)
-      if (!strumien.current) setWlaczony(false)
+      nieDziala(`Nie udało się uruchomić skanera: ${(e as Error).message}. Przy pierwszym uruchomieniu potrzebny jest internet. Możesz też dodawać karty ręcznie.`)
     }
   }
 
-  // Petla rozpoznawania.
+  const nieDziala = useCallback(
+    (tekst: string) => {
+      setKomunikat(tekst)
+      stop()
+      setWlaczony(false)
+    },
+    [stop],
+  )
+
+  // "Zadna": nie pytaj o to samo, dopoki ten sam odczyt trwa przed aparatem.
+  const odrzuc = () => {
+    odrzucone.current = { klucz: pytanie.current, czas: performance.now() }
+    niepewneOd.current = 0
+    setPodpowiedzi([])
+  }
+
+  // Petla rozpoznawania. Stoi, gdy otwarta jest wyszukiwarka albo aplikacja jest w tle.
   useEffect(() => {
-    if (!wlaczony) return
+    if (!wlaczony || reczne || ukryta) return
     const v = video.current!
     const klatka = document.createElement('canvas')
     const glosy = new Glosowanie(3)
@@ -130,8 +155,21 @@ export function Skaner() {
     let poprzednia: Float32Array | null = null
     let ruchOdOstatniej = false
     let maksOstrosc = 0
-    let niepewneOd = 0
     let przerwane = false
+    niepewneOd.current = 0
+    sesja.wznow(performance.now())
+
+    const zapytaj = (karty: string[], teraz: number) => {
+      const klucz = karty.join()
+      const o = odrzucone.current
+      if (o.klucz === klucz && teraz - o.czas < 3000) {
+        o.czas = teraz
+        return
+      }
+      pytanie.current = klucz
+      setPodpowiedzi(karty.slice(0, 4))
+    }
+
     const koniec = naKlatki(v, () => {
       if (!silnik.current || !strumien.current || zajete || przerwane) return
       const r = ramkaNaKlatce(v, kontener.current!, ramka.current!)
@@ -149,6 +187,7 @@ export function Skaner() {
         ruchOdOstatniej = true
         poczatek.current = null
         maksOstrosc = 0
+        niepewneOd.current = 0
         glosy.wyczysc()
       }
 
@@ -157,7 +196,7 @@ export function Skaner() {
       maksOstrosc = Math.max(o, maksOstrosc * 0.995)
       const czas = performance.now()
       if (o < Math.max(15, maksOstrosc * 0.35) || roznica > 30) {
-        if (sesja.klatka({ karta: null, ruch: ruchOdOstatniej, czas })) nowaKarta()
+        sesja.klatka({ karta: null, ruch: ruchOdOstatniej, czas })
         return
       }
 
@@ -168,20 +207,32 @@ export function Skaner() {
           if (przerwane) return
           const teraz = performance.now()
           ostatniOdczyt.current = `${wynik.tekst.trim()} / ${wynik.nazwa.trim()}`
-          if (wynik.pewne) {
-            niepewneOd = 0
-            const karta = glosy.dodaj(wynik.karty[0], teraz)
-            if (karta) {
-              if (sesja.klatka({ karta, ruch: ruchOdOstatniej, czas: teraz })) nowaKarta()
-              ruchOdOstatniej = false
-              setPodpowiedzi([])
-            }
+
+          // Karta, ktora juz policzylismy, wciaz lezy: nic nie pytamy i nic nie liczymy.
+          const lezy = sesja.lezy
+          if (lezy && (wynik.pewne ? wynik.karty[0] === lezy : wynik.karty.includes(lezy))) {
+            sesja.widzi(lezy, teraz)
+            ruchOdOstatniej = false
+            niepewneOd.current = 0
+            setPodpowiedzi([])
             return
           }
-          if (sesja.klatka({ karta: null, ruch: ruchOdOstatniej, czas: teraz })) nowaKarta()
+
+          if (wynik.pewne) {
+            niepewneOd.current = 0
+            const karta = glosy.dodaj(wynik.karty[0], teraz)
+            if (!karta) return
+            // Bez kontroli nazwy ("sam rog") niczego nie zapisujemy bez potwierdzenia.
+            if (tryb === 'rog') return zapytaj([karta], teraz)
+            if (sesja.klatka({ karta, ruch: ruchOdOstatniej, czas: teraz })) nowaKarta()
+            ruchOdOstatniej = false
+            setPodpowiedzi([])
+            return
+          }
+          sesja.klatka({ karta: null, ruch: ruchOdOstatniej, czas: teraz })
           if (wynik.karty.length) {
-            niepewneOd ||= teraz
-            if (teraz - niepewneOd > 1200) setPodpowiedzi(wynik.karty.slice(0, 4))
+            niepewneOd.current ||= teraz
+            if (teraz - niepewneOd.current > 1200) zapytaj(wynik.karty, teraz)
           } else if (wynik.linia.numer && wynik.linia.kod) {
             setKomunikat(`Odczytałem ${wynik.linia.kod} ${wynik.linia.numer}, ale nie mam takiej karty w bazie. Dodaj ręcznie.`)
           }
@@ -193,33 +244,36 @@ export function Skaner() {
       przerwane = true
       koniec()
     }
-  }, [wlaczony, tryb, baza, sesja, nowaKarta])
-
+  }, [wlaczony, reczne, ukryta, tryb, baza, sesja, nowaKarta])
   // Wyjscie ze skanera zapisuje karte czekajaca jako 1 sztuke.
   useEffect(() => {
     const schowana = () => {
-      if (document.visibilityState === 'hidden') {
+      const w_tle = document.visibilityState === 'hidden'
+      setUkryta(w_tle)
+      if (w_tle) {
         sesja.domknij()
         odswiez()
       } else if (strumien.current) {
-        if (strumien.current.getVideoTracks()[0].readyState !== 'live') void uruchomKamere(pamietaj('kamera') ?? undefined)
-        else void video.current?.play().catch(() => {})
+        if (strumien.current.getVideoTracks()[0].readyState !== 'live') {
+          uruchomKamere(pamietaj('kamera') ?? undefined).catch(() => nieDziala('Aparat się wyłączył. Włącz skaner jeszcze raz.'))
+        } else void video.current?.play().catch(() => {})
       }
     }
     document.addEventListener('visibilitychange', schowana)
     return () => document.removeEventListener('visibilitychange', schowana)
-  }, [sesja, odswiez, uruchomKamere])
+  }, [sesja, odswiez, uruchomKamere, nieDziala])
 
   // Tylko przy wyjsciu ze skanera (nie przy wlaczaniu proby).
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    zamontowany.current = true
+    return () => {
+      zamontowany.current = false
       sesjaRef.current?.domknij()
       stop()
       silnik.current?.zamknij()
       silnik.current = null
-    },
-    [stop],
-  )
+    }
+  }, [stop])
 
   const czeka = sesja.czeka ? baza.karta(sesja.czeka) : undefined
   const mam = sesja.czeka ? (stany[sesja.czeka] ?? 0) : 0
@@ -227,9 +281,14 @@ export function Skaner() {
     sesja.ilosc(n)
     odswiez()
   }
-  const wybierz = (id: string, sposob: WpisProby['sposob'] = 'wybrana') => {
-    sesja.wybierz(id)
-    nowaKarta(sposob)
+  const wybierz = (id: string) => {
+    niepewneOd.current = 0
+    sesja.wybierz(id, performance.now())
+    nowaKarta('wybrana')
+  }
+  const dodajRecznie = (id: string) => {
+    sesja.dodajRecznie(id)
+    nowaKarta('recznie')
   }
 
   return (
@@ -264,7 +323,7 @@ export function Skaner() {
                   setTryb(t)
                 }}
               >
-                {t === 'karta' ? 'Cała karta (z nazwą)' : 'Sam róg (bez kontroli nazwy)'}
+                {t === 'karta' ? 'Cała karta (z nazwą)' : 'Sam róg (pyta o potwierdzenie)'}
               </button>
             ))}
           </div>
@@ -320,7 +379,7 @@ export function Skaner() {
 
       {podpowiedzi.length > 0 && (
         <div className="uwaga-box">
-          Nie jestem pewien. Która to karta?
+          {podpowiedzi.length === 1 ? 'Czy to ta karta? Dotknij obrazka, żeby potwierdzić.' : 'Nie jestem pewien. Która to karta?'}
           <div className="siatka">
             {podpowiedzi.map((id) => (
               <button key={id} className="kafel" onClick={() => wybierz(id)}>
@@ -329,7 +388,7 @@ export function Skaner() {
               </button>
             ))}
           </div>
-          <button onClick={() => setPodpowiedzi([])}>Żadna</button>
+          <button onClick={odrzuc}>{podpowiedzi.length === 1 ? 'Nie' : 'Żadna'}</button>
         </div>
       )}
 
@@ -339,7 +398,7 @@ export function Skaner() {
           ocen={(i, ocena) => setProba((p) => p && p.map((w, j) => (j === i ? { ...w, ocena } : w)))}
           nieRozpoznal={() => {
             poczatek.current = null
-            setPodpowiedzi([])
+            odrzuc()
             setProba((p) => p && [...p, { karta: null, ms: null, sposob: 'brak', odczyt: ostatniOdczyt.current }])
           }}
           zakoncz={() => {
@@ -447,7 +506,7 @@ export function Skaner() {
         <Panel tytul="Dodaj ręcznie" zamknij={() => setReczne(false)}>
           <SzukajKarty
             wybierz={(id) => {
-              wybierz(id, 'recznie')
+              dodajRecznie(id)
               setReczne(false)
             }}
           />

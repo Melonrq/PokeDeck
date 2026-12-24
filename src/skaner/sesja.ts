@@ -13,6 +13,8 @@ export type Klatka = {
 
 /** Po tylu ms bez odczytu i z ruchem w kadrze ta sama karta liczy sie jako nowa sztuka. */
 export const PRZERWA_MS = 800
+/** Tyle kolejnych klatek bez karty musi byc w tej przerwie (jedna z odblaskiem to za malo). */
+export const PUSTE_KLATKI = 2
 
 export class Sesja {
   readonly wpisy: Wpis[] = []
@@ -21,6 +23,7 @@ export class Sesja {
   private wKadrze: Id | null = null
   private ostatnioWidziana = 0
   private byl_ruch = false
+  private puste = 0
   private nr = 0
 
   private readonly zapisz: (karta: Id, delta: number) => void
@@ -29,21 +32,44 @@ export class Sesja {
     this.zapisz = zapisz
   }
 
+  /** Karta, ktora juz zostala policzona i nadal lezy przed aparatem. */
+  get lezy() {
+    return this.wKadrze
+  }
+
   /** Zwraca true, gdy wlasnie rozpoznano nowa karte (czas na blysk i dzwiek). */
   klatka(k: Klatka): boolean {
     if (k.ruch) this.byl_ruch = true
     if (!k.karta) {
-      if (this.wKadrze && this.byl_ruch && k.czas - this.ostatnioWidziana >= PRZERWA_MS) this.wKadrze = null
+      this.puste++
+      const zabrana = this.byl_ruch && this.puste >= PUSTE_KLATKI && k.czas - this.ostatnioWidziana >= PRZERWA_MS
+      if (zabrana) this.wKadrze = null
       return false
     }
     const taSama = k.karta === this.wKadrze
-    this.ostatnioWidziana = k.czas
-    this.byl_ruch = false
+    this.wznow(k.czas)
     if (taSama) return false
     this.wKadrze = k.karta
     this.domknij()
     this.czeka = k.karta
     return true
+  }
+
+  /**
+   * Odczyt, ktory nie wystarcza do zapisania, ale wskazuje karte lezaca w kadrze,
+   * wystarcza, zeby nie uznac jej za zabrana. Zwraca true, gdy to byla ta karta.
+   */
+  widzi(karta: Id, czas: number): boolean {
+    if (karta !== this.wKadrze) return false
+    this.wznow(czas)
+    return true
+  }
+
+  /** Po przerwie w rozpoznawaniu (panel, inna aplikacja) karta w kadrze liczy sie jako nadal lezaca. */
+  wznow(czas: number) {
+    this.ostatnioWidziana = czas
+    this.byl_ruch = false
+    this.puste = 0
   }
 
   /** Uzytkownik podal ilosc dla karty czekajacej. */
@@ -58,12 +84,18 @@ export class Sesja {
     if (this.czeka) this.ilosc(1)
   }
 
-  /** Dodanie reczne (wyszukiwarka) albo wybor z podpowiedzi. */
-  wybierz(karta: Id) {
+  /** Wybor z podpowiedzi: wlasnie ta karta lezy przed aparatem. */
+  wybierz(karta: Id, czas: number) {
     this.domknij()
     this.czeka = karta
     this.wKadrze = karta
-    this.byl_ruch = false
+    this.wznow(czas)
+  }
+
+  /** Dodanie z wyszukiwarki: nie zmienia tego, co lezy przed aparatem. */
+  dodajRecznie(karta: Id) {
+    this.domknij()
+    this.czeka = karta
   }
 
   cofnij() {

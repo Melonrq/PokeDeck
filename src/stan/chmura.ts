@@ -1,6 +1,7 @@
 // Konto (e-mail i haslo) i automatyczna synchronizacja. Ladowane dopiero, gdy jest potrzebne.
 import { initializeApp } from 'firebase/app'
 import {
+  connectAuthEmulator,
   createUserWithEmailAndPassword,
   getAuth,
   onAuthStateChanged,
@@ -8,7 +9,7 @@ import {
   signInWithEmailAndPassword,
   signOut,
 } from 'firebase/auth'
-import { getFirestore } from 'firebase/firestore/lite'
+import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore/lite'
 import { magazyn } from './kontekst.ts'
 import { synchronizuj } from './synchronizacja.ts'
 
@@ -22,10 +23,18 @@ const app = initializeApp({
 const auth = getAuth(app)
 const db = getFirestore(app)
 
+// Tylko w trybie deweloperskim (nie trafia do opublikowanej wersji): lokalny emulator do prob.
+if (import.meta.env.DEV && localStorage.getItem('emulator')) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
+  connectFirestoreEmulator(db, '127.0.0.1', 8080)
+}
+
 export type StanChmury = { gotowe: boolean; email: string | null; trwa: boolean; ostatnio: number | null; blad: string }
 
 const BLEDY: Record<string, string> = {
   'auth/invalid-credential': 'Zły e-mail lub hasło.',
+  'auth/wrong-password': 'Zły e-mail lub hasło.',
+  'auth/user-not-found': 'Zły e-mail lub hasło.',
   'auth/email-already-in-use': 'Takie konto już istnieje. Użyj „Zaloguj”.',
   'auth/weak-password': 'Hasło musi mieć co najmniej 6 znaków.',
   'auth/invalid-email': 'To nie wygląda na adres e-mail.',
