@@ -1,6 +1,6 @@
 # PokeDeck
 
-Aplikacja na telefon: skanujesz swoje karty Pokémon TCG i sprawdzasz, czy złożysz z nich wybrany deck.
+Aplikacja na telefon: skanujesz swoje karty Pokémon TCG (albo dodajesz je bez aparatu, po jednej lub całą listą) i sprawdzasz, czy złożysz z nich wybrany deck.
 
 - Strona: https://melonrq.github.io/PokeDeck/
 - Diagnostyka aparatu: https://melonrq.github.io/PokeDeck/diagnostyka.html

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { brakiZlozonego, policz } from '../logika/deck.ts'
+import { normalizujNazwe, rodzaj, type Baza } from '../logika/baza.ts'
+import { brakiZlozonego, policz, type Werdykt } from '../logika/deck.ts'
 import { liczbaKart, parsujListe } from '../logika/lista.ts'
-import type { Deck } from '../logika/typy.ts'
+import type { Deck, Karta } from '../logika/typy.ts'
 import { magazyn, useDane, useStan } from '../stan/kontekst.ts'
 import { nowyId } from '../stan/magazyn.ts'
 import { WidokDecku } from './WidokDecku.tsx'
-import { euro, kart } from './wspolne.tsx'
+import { dzien, euro, kart, Naglowek, obraz, odmiana, Postep } from './wspolne.tsx'
 
 type ListaRankingu = { miejsce: number | null; bilans: string; turniej: string; data: string; graczy: number; lista: string }
 type Ranking = {
@@ -49,7 +50,7 @@ export function Decki() {
     if (!ranking) return []
     const w = ranking.typy.map((t) => {
       const d = tymczasowy(t.nazwa, t.listy[0].lista, baza)
-      return { typ: t, werdykt: policz(d, stany, decki, baza) }
+      return { typ: t, deck: d, werdykt: policz(d, stany, decki, baza) }
     })
     if (sortuj === 'braki') w.sort((a, b) => a.werdykt.brakuje - b.werdykt.brakuje || b.typ.liczba - a.typ.liczba)
     return w
@@ -77,7 +78,7 @@ export function Decki() {
                 <select value={typ.lista} onChange={(e) => setTyp({ id: typ.id, lista: Number(e.target.value) })}>
                   {wybranyTyp.listy.map((l, i) => (
                     <option key={i} value={i}>
-                      {l.miejsce ? `${l.miejsce}. miejsce` : 'bez miejsca'} z {l.graczy}, {l.bilans}, {l.data}
+                      {l.miejsce ? `${l.miejsce}. miejsce` : 'bez miejsca'} z {l.graczy}, {l.bilans}, {dzien(l.data)}
                     </option>
                   ))}
                 </select>
@@ -99,6 +100,7 @@ export function Decki() {
 
   return (
     <section>
+      <Naglowek tytul="Decki" opis="Co złożysz ze swoich kart" />
       <div className="przelacznik">
         <button className={zakladka === 'moje' ? 'wybrany' : ''} onClick={() => setZakladka('moje')}>
           Moje decki
@@ -123,20 +125,20 @@ export function Decki() {
               Wklej listę decku
             </button>
           )}
-          {!decki.length && !import_ && <p className="cichy">Nie masz jeszcze decków. Wklej listę z Limitless albo wybierz coś z popularnych.</p>}
+          {!decki.length && !import_ && <p className="pusto">Nie masz jeszcze decków. Wklej listę z Limitless albo wybierz coś z popularnych.</p>}
           {decki.map((d) => {
             const w = policz(d, stany, decki, baza)
             const niekompletny = brakiZlozonego(d, baza)
             return (
-              <button key={d.id} className="pozycja-listy" onClick={() => setOtwarty(d.id)}>
-                <span>
-                  <strong>{d.nazwa}</strong>
-                  {d.zlozony && <em>{niekompletny ? `złożony, brakuje ${niekompletny}` : 'złożony'}</em>}
-                </span>
-                <span className={`znacznik ${w.rodzaj}`}>
-                  {w.rodzaj === 'mozna' ? 'Możesz złożyć' : w.rodzaj === 'po-odpieciu' ? 'Po odpięciu' : `Brakuje ${w.brakuje}`}
-                </span>
-              </button>
+              <WierszDecku
+                key={d.id}
+                deck={d}
+                opis={d.zlozony ? (niekompletny ? `złożony, brakuje ${niekompletny}` : 'złożony') : ''}
+                rodzaj={w.rodzaj}
+                brakuje={w.brakuje}
+                znacznik={w.rodzaj === 'mozna' ? 'Możesz złożyć' : w.rodzaj === 'po-odpieciu' ? 'Po odpięciu' : `Brakuje ${w.brakuje}`}
+                otworz={() => setOtwarty(d.id)}
+              />
             )
           })}
         </>
@@ -149,8 +151,8 @@ export function Decki() {
           {ranking && (
             <>
               <p className="cichy">
-                {ranking.turniejow} turniejów Standard z ostatnich {ranking.dni} dni (min. {ranking.minGraczy} graczy), stan na{' '}
-                {ranking.zaktualizowano}. To turnieje rozgrywane przez platformę Limitless, a nie duże turnieje stacjonarne.
+                {ranking.turniejow} {odmiana(ranking.turniejow, 'turniej', 'turnieje', 'turniejów')} Standard z ostatnich {ranking.dni} dni (min.{' '}
+                {ranking.minGraczy} graczy), stan na {dzien(ranking.zaktualizowano)}. To turnieje rozgrywane przez platformę Limitless, a nie duże turnieje stacjonarne.
               </p>
               <div className="przelacznik">
                 <button className={sortuj === 'popularnosc' ? 'wybrany' : ''} onClick={() => setSortuj('popularnosc')}>
@@ -160,24 +162,60 @@ export function Decki() {
                   Najmniej braków
                 </button>
               </div>
-              {wiersze.map(({ typ: t, werdykt }) => (
-                <button key={t.id} className="pozycja-listy" onClick={() => setTyp({ id: t.id, lista: 0 })}>
-                  <span>
-                    <strong>{t.nazwa}</strong>
-                    <em>{String(t.udzial).replace('.', ',')}% graczy</em>
-                  </span>
-                  <span className={`znacznik ${werdykt.rodzaj}`}>
-                    {werdykt.brakuje
+              {wiersze.map(({ typ: t, deck, werdykt }) => (
+                <WierszDecku
+                  key={t.id}
+                  deck={deck}
+                  opis={`${String(t.udzial).replace('.', ',')}% graczy`}
+                  rodzaj={werdykt.rodzaj}
+                  brakuje={werdykt.brakuje}
+                  znacznik={
+                    werdykt.brakuje
                       ? `brakuje ${werdykt.brakuje} · ${werdykt.koszt ? `${euro(werdykt.koszt)}${werdykt.kosztNiepelny ? ' + bez ceny' : ''}` : 'brak ceny'}`
-                      : 'masz wszystko'}
-                  </span>
-                </button>
+                      : 'masz wszystko'
+                  }
+                  otworz={() => setTyp({ id: t.id, lista: 0 })}
+                />
               ))}
             </>
           )}
         </>
       )}
     </section>
+  )
+}
+
+/** Karta na okladke: Pokemon z nazwy talii, najlepiej "ex". */
+function okladka(deck: Deck, baza: Baza) {
+  const slowa = normalizujNazwe(deck.nazwa)
+    .split(/[^a-z]+/)
+    .filter((s) => s.length > 3)
+  let najlepsza: Karta | undefined
+  let punkty = -1
+  for (const p of deck.pozycje) {
+    const k = p.set && p.numer && !p.nieznana ? baza.znajdz(p.set, p.numer) : undefined
+    if (!k || rodzaj(k) !== 'Pokemon') continue
+    const n = normalizujNazwe(k.nazwa)
+    const ma = (slowa.some((s) => n.includes(s)) ? 4 : 0) + (n.endsWith(' ex') ? 2 : 0) + p.ile / 100
+    if (ma > punkty) [najlepsza, punkty] = [k, ma]
+  }
+  return najlepsza
+}
+
+function WierszDecku(props: { deck: Deck; opis: string; rodzaj: Werdykt['rodzaj']; brakuje: number; znacznik: string; otworz: () => void }) {
+  const { baza } = useDane()
+  const k = okladka(props.deck, baza)
+  const razem = liczbaKart(props.deck.pozycje)
+  return (
+    <button className="pozycja-listy" onClick={props.otworz}>
+      <span className="okladka">{k && <img src={obraz(k)} alt="" loading="lazy" />}</span>
+      <span className="tresc">
+        <strong>{props.deck.nazwa}</strong>
+        {props.opis && <em>{props.opis}</em>}
+        <Postep mam={razem - props.brakuje} z={razem} />
+        <span className={`znacznik ${props.rodzaj}`}>{props.znacznik}</span>
+      </span>
+    </button>
   )
 }
 

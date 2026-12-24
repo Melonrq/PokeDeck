@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { Baza } from '../src/logika/baza.ts'
 import { brakiZlozonego, eksportBrakow, nadmiarRezerwacji, odepnij, policz, zloz } from '../src/logika/deck.ts'
-import { formatujListe, liczbaKart, parsujListe } from '../src/logika/lista.ts'
+import { formatujListe, kartyZListy, liczbaKart, parsujListe } from '../src/logika/lista.ts'
 import type { Deck, Stany } from '../src/logika/typy.ts'
 import { Sesja } from '../src/skaner/sesja.ts'
 
@@ -63,6 +63,14 @@ describe('liczenie kart', () => {
     expect(w.brakuje).toBe(3)
     expect(w.kosztNiepelny).toBe(true)
     expect(d.pozycje.filter((p) => p.nieznana)).toHaveLength(2)
+  })
+
+  it('dodawanie z listy bierze tylko pewne karty i sumuje powtorki', () => {
+    const p = parsujListe('2 Dreepy TWM 128\n1 Dreepy TWM 128\n3 Fire Energy MEE 2\n2 Zmyslony Pokemon XYZ 999\n1 Drakloak TWM 128\ncos dziwnego', baza)
+    expect(kartyZListy(p, baza)).toEqual([
+      ['TWM 128', 3],
+      ['MEE 2', 3],
+    ])
   })
 
   it('zla nazwa przy numerze nie jest po cichu przyjmowana', () => {

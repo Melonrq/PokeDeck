@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { magazyn, useDane } from '../stan/kontekst.ts'
 import { Konto } from './Konto.tsx'
+import { dzien, Naglowek } from './wspolne.tsx'
 
 export function Wiecej() {
   const { baza, meta } = useDane()
@@ -34,6 +35,7 @@ export function Wiecej() {
 
   return (
     <section>
+      <Naglowek tytul="Więcej" />
       <Konto />
 
       <h2>Kopia zapasowa</h2>
@@ -57,7 +59,7 @@ export function Wiecej() {
 
       <h2>Dane</h2>
       <p className="cichy">
-        {baza.karty.length} kart z {baza.sety.length} setów. Ceny Cardmarket z {meta.ceny ?? '23.12.2026'}. Źródło: Limitless TCG.
+        {baza.karty.length} kart z {baza.sety.length} setów. Ceny Cardmarket z {dzien(meta.ceny ?? '2026-12-23')}. Źródło: Limitless TCG.
       </p>
       <p>
         <a href={`${import.meta.env.BASE_URL}diagnostyka.html`}>Diagnostyka aparatu</a>

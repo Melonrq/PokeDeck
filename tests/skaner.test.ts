@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { Baza } from '../src/logika/baza.ts'
+import { linijki } from '../src/ocr/przytnij.ts'
 import { czytajLinie, decyduj, Glosowanie, kandydaci, pasujeNazwa } from '../src/skaner/odczyt.ts'
 import { miniatura, roznicaMiniatur } from '../src/skaner/ostrosc.ts'
 
@@ -9,6 +10,26 @@ const dane = (p: string) => JSON.parse(readFileSync(new URL(`../public/dane/${p}
 const baza = new Baza(dane('karty.json'), dane('sety.json'))
 const kody = baza.sety.map((s) => s.kod)
 const linia = (t: string) => czytajLinie(t, kody)
+
+describe('szukanie linijek tekstu', () => {
+  it('znajduje linijki niezaleznie od wysokosci i pomija duzy obrazek', () => {
+    const w = 60
+    const h = 100
+    const szare = new Float32Array(w * h)
+    // Napis to geste przejscia jasne-ciemne: dwie linijki i jeden duzy blok ("obrazek").
+    const pasy = (od: number, doo: number) => {
+      for (let y = od; y < doo; y++) for (let x = 10; x < 40; x++) szare[y * w + x] = x % 2 ? 200 : 0
+    }
+    pasy(5, 55)
+    pasy(62, 68)
+    pasy(80, 87)
+    expect(linijki(szare, w, h)).toEqual([
+      [60, 70],
+      [78, 89],
+    ])
+    expect(linijki(new Float32Array(w * h), w, h)).toEqual([])
+  })
+})
 
 describe('odczyt linii', () => {
   it('kod, numer i suma', () => {

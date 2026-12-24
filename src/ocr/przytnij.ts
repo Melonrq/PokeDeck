@@ -71,8 +71,38 @@ export function obszarTekstu(szare: ArrayLike<number>, w: number, h: number): Pr
   return { sx, sy, sw: Math.min(w, x1 + m + 1) - sx, sh: Math.min(h, y1 + m + 1) - sy }
 }
 
-/** Obszar z napisem na plotnie, w jego pikselach. */
-export function obszarTekstuNaPlotnie(zrodlo: HTMLCanvasElement): Prostokat {
+/**
+ * Poziome linijki napisow w szarym obrazie: pasy [od, do] w pikselach, od gory.
+ * Sluzy do znalezienia numeru i nazwy, gdy karta nie lezy rowno w ramce.
+ */
+export function linijki(szare: ArrayLike<number>, w: number, h: number): [number, number][] {
+  const wiersze = new Float32Array(h)
+  for (let y = 0; y < h; y++) {
+    for (let x = 1; x < w; x++) {
+      const d = Math.abs(szare[y * w + x] - szare[y * w + x - 1])
+      if (d > 24) wiersze[y] += d
+    }
+  }
+  const prog = Math.max(...wiersze) * 0.18
+  const wynik: [number, number][] = []
+  let od = -1
+  for (let y = 0; y <= h; y++) {
+    const jest = y < h && prog > 0 && wiersze[y] > prog
+    if (jest && od < 0) od = y
+    if (!jest && od >= 0) {
+      const wys = y - od
+      // Za niskie to kreski i krawedzie, za wysokie to obrazek.
+      if (wys >= 4 && wys <= h * 0.4) {
+        const m = Math.round(wys * 0.35)
+        wynik.push([Math.max(0, od - m), Math.min(h, y + m)])
+      }
+      od = -1
+    }
+  }
+  return wynik
+}
+
+function szarePlotna(zrodlo: HTMLCanvasElement) {
   const w = Math.min(640, zrodlo.width)
   const h = Math.max(1, Math.round((zrodlo.height * w) / zrodlo.width))
   const c = document.createElement('canvas')
@@ -83,7 +113,18 @@ export function obszarTekstuNaPlotnie(zrodlo: HTMLCanvasElement): Prostokat {
   const px = g.getImageData(0, 0, w, h).data
   const szare = new Float32Array(w * h)
   for (let i = 0; i < w * h; i++) szare[i] = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2]
+  return { szare, w, h, s: zrodlo.width / w }
+}
+
+/** Obszar z napisem na plotnie, w jego pikselach. */
+export function obszarTekstuNaPlotnie(zrodlo: HTMLCanvasElement): Prostokat {
+  const { szare, w, h, s } = szarePlotna(zrodlo)
   const r = obszarTekstu(szare, w, h)
-  const s = zrodlo.width / w
   return { sx: r.sx * s, sy: r.sy * s, sw: r.sw * s, sh: r.sh * s }
+}
+
+/** Linijki napisow na plotnie jako ulamki jego wysokosci. */
+export function linijkiNaPlotnie(zrodlo: HTMLCanvasElement) {
+  const { szare, w, h } = szarePlotna(zrodlo)
+  return linijki(szare, w, h).map(([od, doo]) => ({ x: 0, y: od / h, w: 1, h: (doo - od) / h }))
 }

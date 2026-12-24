@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react'
 import { idKarty, normalizujNazwe, rodzaj, type Rodzaj } from '../logika/baza.ts'
 import { nadmiarRezerwacji, odepnijKarte, zarezerwowane } from '../logika/deck.ts'
 import { magazyn, useDane, useStan } from '../stan/kontekst.ts'
-import { SzukajKarty } from './SzukajKarty.tsx'
-import { euro, kart, Obrazek, Panel } from './wspolne.tsx'
+import { Dodawanie } from './Dodawanie.tsx'
+import { euro, kart, Naglowek, Obrazek, opisTypu, Panel } from './wspolne.tsx'
 
 type Filtr = 'wszystkie' | 'pokemony' | 'trenerzy' | 'supporterzy' | 'energie' | 'item' | 'tool' | 'stadium'
 
@@ -54,12 +54,10 @@ export function Kolekcja() {
 
   return (
     <section>
-      <div className="rzad-glowny">
-        <span className="cichy">
-          {kart(razem)}, {posiadane.length} różnych
-        </span>
-        <button onClick={() => setDodawanie(true)}>Dodaj ręcznie</button>
-      </div>
+      <Naglowek tytul="Kolekcja" opis={`${kart(razem)}, ${posiadane.length} różnych`} />
+      <button className="glowny" onClick={() => setDodawanie(true)}>
+        + Dodaj bez skanowania
+      </button>
       <input type="search" placeholder="Szukaj w kolekcji" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Szukaj w kolekcji" />
       <div className="filtry">
         {guzik('wszystkie', 'Wszystkie')}
@@ -82,7 +80,7 @@ export function Kolekcja() {
           {guzik('stadium', 'Stadium')}
         </div>
       )}
-      {!posiadane.length && <p className="cichy">Kolekcja jest pusta. Zeskanuj karty albo dodaj je ręcznie.</p>}
+      {!posiadane.length && <p className="pusto">Kolekcja jest pusta. Zeskanuj karty albo dodaj je bez skanowania: po jednej lub całą listą.</p>}
       <div className="siatka">
         {widoczne.map(({ id, ile, karta }) => (
           <button key={id} className="kafel" onClick={() => setOtwarta(id)}>
@@ -95,22 +93,12 @@ export function Kolekcja() {
         ))}
       </div>
       {otwarta && <Szczegoly id={otwarta} zamknij={() => setOtwarta(null)} />}
-      {dodawanie && (
-        <Panel tytul="Dodaj kartę" zamknij={() => setDodawanie(false)}>
-          <SzukajKarty
-            wybierz={(id) => {
-              magazyn.zmien(id, 1)
-              setDodawanie(false)
-              setOtwarta(id)
-            }}
-          />
-        </Panel>
-      )}
+      {dodawanie && <Dodawanie zamknij={() => setDodawanie(false)} />}
     </section>
   )
 }
 
-function Szczegoly({ id, zamknij }: { id: string; zamknij: () => void }) {
+export function Szczegoly({ id, zamknij }: { id: string; zamknij: () => void }) {
   const { baza } = useDane()
   const { stany, decki } = useStan()
   const [docelowo, setDocelowo] = useState<number | null>(null)
@@ -137,7 +125,7 @@ function Szczegoly({ id, zamknij }: { id: string; zamknij: () => void }) {
         <Obrazek karta={karta} rozmiar="LG" />
       </div>
       <p className="cichy">
-        {karta.set} {karta.numer} · {karta.typ} · {karta.rzadkosc} · {karta.eur === null ? 'brak ceny' : euro(karta.eur)}
+        {karta.set} {karta.numer} · {opisTypu(karta.typ)} · {karta.rzadkosc} · {karta.eur === null ? 'brak ceny' : euro(karta.eur)}
       </p>
       <div className="licznik">
         <button onClick={() => ustaw(ile - 1)} disabled={!ile} aria-label="Mniej">

@@ -8,7 +8,7 @@ import { Sesja } from '../skaner/sesja.ts'
 import { magazyn, useDane, useStan } from '../stan/kontekst.ts'
 import { Proba, type WpisProby } from './Proba.tsx'
 import { SzukajKarty } from './SzukajKarty.tsx'
-import { Obrazek, Panel } from './wspolne.tsx'
+import { Naglowek, Obrazek, Panel } from './wspolne.tsx'
 
 const pamietaj = (k: string, v?: string) => (v === undefined ? localStorage.getItem(`skaner.${k}`) : (localStorage.setItem(`skaner.${k}`, v), v))
 
@@ -203,7 +203,7 @@ export function Skaner() {
 
       poczatek.current ??= czas
       zajete = true
-      rozpoznaj(silnik.current, baza, klatka, tryb)
+      rozpoznaj(silnik.current, baza, klatka, tryb, !sesja.lezy)
         .then((wynik) => {
           if (przerwane) return
           const teraz = performance.now()
@@ -295,9 +295,12 @@ export function Skaner() {
   return (
     <section>
       {!wlaczony && (
-        <button className="glowny" onClick={start}>
-          Włącz skaner
-        </button>
+        <>
+          <Naglowek tytul="Skaner" opis="Pokazuj karty po jednej, bez naciskania czegokolwiek" />
+          <button className="glowny" onClick={start}>
+            Włącz skaner
+          </button>
+        </>
       )}
       <div className="podglad" ref={kontener} hidden={!wlaczony}>
         <video ref={video} playsInline muted autoPlay />

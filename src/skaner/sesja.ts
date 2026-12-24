@@ -21,6 +21,7 @@ export class Sesja {
   /** Karta czekajaca na ilosc. */
   czeka: Id | null = null
   private wKadrze: Id | null = null
+  private reczna: Id | null = null
   private ostatnioWidziana = 0
   private byl_ruch = false
   private puste = 0
@@ -43,13 +44,16 @@ export class Sesja {
     if (!k.karta) {
       this.puste++
       const zabrana = this.byl_ruch && this.puste >= PUSTE_KLATKI && k.czas - this.ostatnioWidziana >= PRZERWA_MS
-      if (zabrana) this.wKadrze = null
+      if (zabrana) this.wKadrze = this.reczna = null
       return false
     }
-    const taSama = k.karta === this.wKadrze
+    // Karta dodana recznie, a potem odczytana bez zadnego ruchu w kadrze, lezala tam caly
+    // czas: jest juz policzona.
+    const taSama = k.karta === this.wKadrze || (k.karta === this.reczna && !this.byl_ruch)
     this.wznow(k.czas)
-    if (taSama) return false
+    this.reczna = null
     this.wKadrze = k.karta
+    if (taSama) return false
     this.domknij()
     this.czeka = k.karta
     return true
@@ -96,6 +100,7 @@ export class Sesja {
   dodajRecznie(karta: Id) {
     this.domknij()
     this.czeka = karta
+    this.reczna = karta
   }
 
   cofnij() {

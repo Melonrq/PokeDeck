@@ -1,10 +1,12 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import { idKarty } from '../logika/baza.ts'
 import { brakiZlozonego, eksportBrakow, odepnij, policz, rozloz, zloz, type Dzial, type Wiersz } from '../logika/deck.ts'
 import { liczbaKart } from '../logika/lista.ts'
 import type { Deck } from '../logika/typy.ts'
 import { magazyn, useDane, useStan } from '../stan/kontekst.ts'
 import { nowyId } from '../stan/magazyn.ts'
-import { euro, kart, Obrazek } from './wspolne.tsx'
+import { Szczegoly } from './Kolekcja.tsx'
+import { dzien, euro, kart, kartBraku, kartDoDodania, Obrazek, Postep } from './wspolne.tsx'
 
 const DZIALY: [Dzial, string][] = [
   ['Pokemon', 'Pokémon'],
@@ -32,6 +34,7 @@ export function WidokDecku({
   const [tylkoWolne, setTylkoWolne] = useState(false)
   const [zZajetymi, setZZajetymi] = useState(false)
   const [skopiowane, setSkopiowane] = useState('')
+  const [otwarta, setOtwarta] = useState<string | null>(null)
 
   const w = useMemo(() => policz(deck, stany, decki, baza, tylkoWolne), [deck, stany, decki, baza, tylkoWolne])
   const niekompletny = brakiZlozonego(deck, baza)
@@ -53,6 +56,17 @@ export function WidokDecku({
     const id = nowyId()
     magazyn.zapiszDeck({ ...d, id })
     poZapisie?.(id)
+  }
+
+  // Karty z listy, ktorych brakuje, a ktore da sie dodac do kolekcji jednym ruchem.
+  const doDodania = w.wiersze.flatMap((x) => {
+    const karta = x.pozycja.set && x.pozycja.numer && !x.pozycja.nieznana ? baza.znajdz(x.pozycja.set, x.pozycja.numer) : undefined
+    return karta && x.brak > 0 ? [[idKarty(karta.set, karta.numer), x.brak] as const] : []
+  })
+  const ileDoDodania = doDodania.reduce((a, [, ile]) => a + ile, 0)
+  const mamBrakujace = () => {
+    if (!confirm(`Dodać do kolekcji ${kartDoDodania(ileDoDodania)} z tej listy, których tu brakuje? Zrób to tylko, jeśli naprawdę je masz.`)) return
+    for (const [id, ile] of doDodania) magazyn.zmien(id, ile)
   }
 
   const odepnijZ = (id: string, wiersz: Wiersz) => {
@@ -82,21 +96,32 @@ export function WidokDecku({
         {w.rodzaj === 'po-odpieciu' && <strong>Możesz złożyć po odpięciu kart z decku {w.deckiDoOdpiecia.join(', ')}</strong>}
         {w.rodzaj === 'brakuje' && (
           <strong>
-            Brakuje {kart(w.brakuje)}
+            Brakuje {kartBraku(w.brakuje)}
             {w.koszt > 0 ? `, około ${euro(w.koszt)}` : w.kosztNiepelny ? ', brak ceny' : ''}
           </strong>
         )}
-        {w.rodzaj === 'brakuje' && (
-          <small>
-            {w.kosztNiepelny && 'Suma niepełna: część kart nie ma ceny. '}
-            Ceny Cardmarket z {meta.ceny ?? '23.12.2026'}, najtańsze równoważne wydanie.
-          </small>
-        )}
+        <Postep mam={razem - w.brakuje} z={razem} />
+        <small>
+          Masz {razem - w.brakuje} z {razem}.
+          {w.rodzaj === 'brakuje' && (
+            <>
+              {' '}
+              {w.kosztNiepelny && 'Suma niepełna: część kart nie ma ceny. '}
+              Ceny Cardmarket z {dzien(meta.ceny ?? '2026-12-23')}, najtańsze równoważne wydanie.
+            </>
+          )}
+        </small>
       </div>
+
+      {ileDoDodania > 0 && (
+        <button className="szeroki" onClick={mamBrakujace}>
+          Mam te karty ({ileDoDodania}): dodaj bez skanowania
+        </button>
+      )}
 
       {deck.zlozony && (
         <div className={niekompletny ? 'uwaga-box' : 'ok-box'}>
-          {niekompletny ? `Złożony, ale niekompletny: brakuje w nim ${kart(niekompletny)}.` : 'Ten deck jest złożony, karty są zarezerwowane.'}
+          {niekompletny ? `Złożony, ale niekompletny: brakuje w nim ${kartBraku(niekompletny)}.` : 'Ten deck jest złożony, karty są zarezerwowane.'}
         </div>
       )}
       {razem !== 60 && <div className="uwaga-box">Ta lista ma {kart(razem)}, a deck powinien mieć 60.</div>}
@@ -133,15 +158,16 @@ export function WidokDecku({
             <div className="siatka">
               {wiersze.flatMap((x, i) => {
                 const karta = x.pozycja.set && x.pozycja.numer ? baza.znajdz(x.pozycja.set, x.pozycja.numer) : undefined
+                // Dotkniecie karty pozwala od razu poprawic, ile sztuk mam.
                 const kafel = (klucz: string, ile: number, klasa: string, dopisek?: string) => (
-                  <div key={`${i}${klucz}`} className={`kafel ${klasa}`}>
+                  <button key={`${i}${klucz}`} className={`kafel ${klasa}`} disabled={!karta} onClick={() => karta && setOtwarta(idKarty(karta.set, karta.numer))}>
                     <Obrazek karta={karta} nazwa={x.pozycja.nazwa} />
                     <span className="ile">×{ile}</span>
                     {dopisek && <span className="etykieta">{dopisek}</span>}
                     <span className="podpis">
                       {x.pozycja.nazwa} {x.pozycja.set} {x.pozycja.numer}
                     </span>
-                  </div>
+                  </button>
                 )
                 return [
                   x.wolne > 0 && kafel('w', x.wolne, ''),
@@ -203,6 +229,7 @@ export function WidokDecku({
           Usuń deck
         </button>
       )}
+      {otwarta && <Szczegoly id={otwarta} zamknij={() => setOtwarta(null)} />}
     </section>
   )
 }

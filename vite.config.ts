@@ -20,8 +20,8 @@ export default defineConfig({
         display: 'standalone',
         start_url: '/PokeDeck/',
         scope: '/PokeDeck/',
-        background_color: '#101418',
-        theme_color: '#101418',
+        background_color: '#f5f2ea',
+        theme_color: '#f5f2ea',
         icons: [
           { src: 'ikony/ikona-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'ikony/ikona-512.png', sizes: '512x512', type: 'image/png' },

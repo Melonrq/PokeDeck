@@ -1,5 +1,5 @@
 // Import i eksport list w formacie Limitless: "4 Dreepy TWM 128".
-import { normalizujNazwe, normalizujNumer, toPodstawowaEnergia, type Baza } from './baza.ts'
+import { idKarty, normalizujNazwe, normalizujNumer, toPodstawowaEnergia, type Baza } from './baza.ts'
 import type { Pozycja } from './typy.ts'
 
 const NAGLOWEK = /^(pok[eé]mon|trainer|energy)\s*(:\s*\d*|\(\d+\)|\d*)$|^total cards\s*:?\s*\d+$/i
@@ -35,6 +35,17 @@ export function parsujLinie(linia: string, baza: Baza): Pozycja {
 }
 
 export const liczbaKart = (pozycje: Pozycja[]) => pozycje.reduce((a, p) => a + p.ile, 0)
+
+/** Co z listy da sie dodac do kolekcji: rozpoznane wydania z iloscia. Powtorzone linie sie sumuja. */
+export function kartyZListy(pozycje: Pozycja[], baza: Baza): [string, number][] {
+  const ile = new Map<string, number>()
+  for (const p of pozycje) {
+    if (p.nieznana || !p.set || !p.numer || !p.ile || !baza.znajdz(p.set, p.numer)) continue
+    const id = idKarty(p.set, p.numer)
+    ile.set(id, (ile.get(id) ?? 0) + p.ile)
+  }
+  return [...ile]
+}
 
 export function formatujListe(pozycje: Pozycja[]): string {
   return pozycje

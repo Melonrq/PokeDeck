@@ -101,6 +101,24 @@ describe('sesja', () => {
     s.domknij()
     expect(stany).toEqual({ 'TWM 128': 1, 'MEG 114': 1 })
   })
+
+  it('karta dodana recznie, gdy lezala przed aparatem, nie liczy sie drugi raz', () => {
+    const { s, stany } = sesja()
+    s.dodajRecznie('MEG 114')
+    s.wznow(0)
+    expect(s.klatka({ karta: 'MEG 114', ruch: false, czas: 500 })).toBe(false)
+    s.domknij()
+    expect(stany).toEqual({ 'MEG 114': 1 })
+  })
+
+  it('karta polozona dopiero po dodaniu recznym liczy sie normalnie', () => {
+    const { s, stany } = sesja()
+    s.dodajRecznie('MEG 114')
+    s.wznow(0)
+    expect(s.klatka({ karta: 'MEG 114', ruch: true, czas: 2000 })).toBe(true)
+    s.domknij()
+    expect(stany).toEqual({ 'MEG 114': 2 })
+  })
 })
 
 describe('kolekcja', () => {
